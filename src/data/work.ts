@@ -43,7 +43,7 @@ export const work: WorkItem[] = [
     name: 'Grupo Madero',
     period: '2021 — 2022',
     role: 'Frontend tech lead',
-    summary: 'Led the team behind Delivery Control, which routes orders for 270 restaurants and saved over $1 million in a year.',
+    summary: 'Led the team behind Delivery Control, which routes orders for 350+ restaurants and saved over $1 million in a year.',
     stack: ['Angular', 'RxJS', 'TypeScript'],
     link: { label: 'restaurantemadero.com.br', href: 'https://www.restaurantemadero.com.br/' },
     chart: [0.80, 0.62, 0.20, 0.72, 0.28],

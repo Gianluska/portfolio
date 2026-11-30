@@ -62,6 +62,69 @@
 
   .scene-button { -webkit-tap-highlight-color: rgb(var(--scene-ink-rgb) / 0.16); }
 
+  .orbit-site {
+    position: relative;
+    display: inline-block;
+    text-decoration: none;
+  }
+
+  .orbit-site::before,
+  .orbit-site::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 1px;
+    height: 1px;
+    pointer-events: none;
+  }
+
+  .orbit-site::before { background: currentColor; }
+  .orbit-site::after {
+    background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px);
+    visibility: hidden;
+  }
+
+  .orbit-site__arrow { display: inline-block; }
+
+  .orbit-site:focus-visible::before { visibility: hidden; }
+  .orbit-site:focus-visible::after { visibility: visible; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .orbit-site:hover::before { visibility: hidden; }
+    .orbit-site:hover::after { visibility: visible; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      /* Complementary clips replace the underline in place, starting nearest the star. */
+      .orbit-site {
+        --signal-start: inset(0 100% 0 0);
+        --signal-end: inset(0 0 0 100%);
+      }
+
+      [data-side="left"] .orbit-site {
+        --signal-start: inset(0 0 0 100%);
+        --signal-end: inset(0 100% 0 0);
+      }
+
+      .orbit-site:not(:focus-visible)::before,
+      .orbit-site:not(:focus-visible)::after {
+        visibility: visible;
+        transition: clip-path 240ms var(--ease-scene);
+      }
+
+      .orbit-site:not(:focus-visible)::before { clip-path: inset(0); }
+      .orbit-site:not(:focus-visible)::after { clip-path: var(--signal-start); }
+      .orbit-site:hover:not(:focus-visible)::before { clip-path: var(--signal-end); }
+      .orbit-site:hover:not(:focus-visible)::after { clip-path: inset(0); }
+      .orbit-site__arrow { transition: transform 180ms var(--ease-scene); }
+      .orbit-site:hover .orbit-site__arrow { transform: translate(2px, -2px); }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .orbit-site { text-decoration: underline; }
+    .orbit-site::before, .orbit-site::after { display: none; }
+  }
+
   /* Clears the dither around each glyph: a contour in the scene colour, 20% of the type size, painted under the fill. */
   .text-clearance {
     -webkit-text-stroke: 0.4em rgb(var(--scene-rgb));

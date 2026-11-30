@@ -307,6 +307,7 @@ export class OrbitIndex {
     this.link.href = item.link.href
     this.link.textContent = `${item.link.label} `
     const arrow = document.createElement('span')
+    arrow.className = 'orbit-site__arrow'
     arrow.setAttribute('aria-hidden', 'true')
     arrow.textContent = '↗'
     this.link.append(arrow)

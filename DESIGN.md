@@ -65,6 +65,8 @@ O título do item ativo, em Windraw Aesthetic Italic e sem acentos, repousa acim
 
 Os detalhes (período, papel, resumo, stack e link) formam uma constelação entre o sol e o título. Cada linha tem uma estrela em cruz, ligada à próxima por um traço pontilhado que se desenha por máscara. Em telas largas, as estrelas ficam penduradas sob o sol e os textos se abrem para fora. Em telas estreitas, as estrelas ficam numa margem e o texto se lê para dentro.
 
+Ao passar o mouse sobre o link de uma empresa, o sublinhado se torna pontilhado a partir do lado mais próximo da estrela. O foco por teclado e a preferência por movimento reduzido mantêm o realce estático.
+
 A estrutura é uma lista ordenada com foco itinerante e `aria-current`, seguida de um `article` com o título e uma `dl`. Uma região `aria-live` anuncia cada troca.
 
 ## Movimento reduzido
