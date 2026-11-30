@@ -26,17 +26,20 @@
     font-display: block;
   }
 
+  /* ProFontWindows 2.3 from the downloaded ZIP; see "ProFont Redistribution Terms.txt". Repacked as WOFF2 with
+     every outline intact except "æ", whose contour table is corrupt and which Chrome rejects with the whole font. */
   @font-face {
-    font-family: 'Redaction 35';
-    src: url('/fonts/redaction-35-400-normal.woff2') format('woff2');
+    font-family: 'ProFontWindows';
+    src: url('/fonts/profont-windows.woff2') format('woff2');
     font-weight: 400;
     font-display: block;
   }
 
+  /* Free for personal use only: see public/fonts/windraw-aesthetic-README.txt. Basic Latin letters, digits, '.' and ',' only. */
   @font-face {
-    font-family: 'Redaction 35';
-    src: url('/fonts/redaction-35-700-normal.woff2') format('woff2');
-    font-weight: 700;
+    font-family: 'Windraw Aesthetic';
+    src: url('/fonts/windraw-aesthetic-italic.woff2') format('woff2');
+    font-weight: 400;
     font-display: block;
   }
 }
@@ -58,12 +61,19 @@
   }
 
   .scene-button { -webkit-tap-highlight-color: rgb(var(--scene-ink-rgb) / 0.16); }
+
+  /* Clears the dither around each glyph: a contour in the scene colour, 20% of the type size, painted under the fill. */
+  .text-clearance {
+    -webkit-text-stroke: 0.4em rgb(var(--scene-rgb));
+    paint-order: stroke fill;
+  }
+  .text-clearance .hero__nickname-noise { -webkit-text-stroke: 0; }
 }
 
 @theme {
-  --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-mono: 'ProFontWindows', 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --font-ascii: 'Geist Mono', monospace;
-  --font-display: 'Redaction 35', serif;
+  --font-title: 'Windraw Aesthetic', 'ProFontWindows', serif;
   --spacing-page: clamp(18px, 2.4vw, 40px);
   --ease-scene: cubic-bezier(0.14, 0.9, 0.22, 1);
 }

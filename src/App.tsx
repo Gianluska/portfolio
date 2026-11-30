@@ -45,7 +45,7 @@ export default function App() {
     <div ref={root}>
 
       <div className="loader group/loader fixed inset-0 z-1 grid place-items-center bg-scene [&[hidden]]:hidden" aria-hidden="true">
-        <pre className="loader__logo invisible m-0 font-mono text-[clamp(9px,1.5vw,24px)]/[1.1] font-normal whitespace-pre text-scene-ink
+        <pre className="loader__logo invisible m-0 font-ascii text-[clamp(9px,1.5vw,24px)]/[1.1] font-normal whitespace-pre text-scene-ink
           [font-kerning:none] [font-variant-ligatures:none] select-none group-[.is-on]/loader:visible">{glyphs.official.join('\n')}</pre>
       </div>
 
@@ -54,21 +54,23 @@ export default function App() {
 
       <main className="min-h-[calc(100dvh+112px)]">
         <section className="meadow-view pointer-events-none fixed inset-0 z-3 outline-none" tabIndex={-1} aria-labelledby="meadow-title">
-          <div className="hero peer absolute inset-x-page top-[60svh] grid -translate-y-1/2 justify-items-center text-center [&[hidden]]:grid [&[hidden]]:invisible" hidden>
+          <div className="hero peer absolute inset-x-page top-[77svh] grid -translate-y-1/2 justify-items-center text-center [&[hidden]]:grid [&[hidden]]:invisible" hidden>
             <div className="pointer-events-auto relative w-fit max-w-full [--ascii-font:var(--font-ascii)] [--ascii-skeleton:currentColor] [font-synthesis:none]">
-              <h1 className="hero__name group/nickname m-0 font-display text-[clamp(24px,min(6.8vw,9svh),96px)]/[1.05] font-bold tracking-[-0.01em]
+              <h1 className="hero__name group/nickname m-0 font-title text-[clamp(24px,min(6.8vw,9svh),96px)]/[1.05] font-normal
                 whitespace-normal text-scene-ink focus-visible:outline-1 focus-visible:outline-offset-8 focus-visible:outline-scene-ink" id="meadow-title" tabIndex={0} aria-label={'Gianlucca "lvsk" Claudino'}>
                 <span className={heroLine}>
-                  <span className="hero__text block" data-hero-name aria-hidden="true">
+                  <span className="hero__text text-clearance block" data-hero-name aria-hidden="true">
                     Gianlucca{' '}
-                    <span className="inline-grid grid-cols-[0fr] align-baseline text-[0.9em] text-scene-soft
+                    <span className="inline-grid grid-cols-[0fr] align-baseline font-title text-[0.9em] text-scene-soft
                       [transition:grid-template-columns_400ms_var(--ease-scene)] group-[.is-nickname-open]/nickname:grid-cols-[1fr] motion-reduce:transition-none">
-                      <span className="min-w-0 overflow-hidden">
+                      <span className="min-w-0 overflow-x-clip">
                         <span className="hero__nickname-content relative me-[0.25em] block w-max origin-left opacity-0
                           [transform:translateY(3px)_scale(0.96)] [transition:opacity_200ms_var(--ease-scene),transform_400ms_var(--ease-scene)]
                           group-[.is-nickname-open]/nickname:opacity-100 group-[.is-nickname-open]/nickname:[transform:none]
                           motion-reduce:transition-none motion-reduce:[transform:none]">
-                          <span className="hero__nickname-text">"lvsk"</span>
+                          {/* The title face has no quote marks; ProFont supplies them. Its monospaced quotes sit centred in a
+                              wide cell, so the opening one closes in and the closing one clears the italic overhang. */}
+                          <span className="hero__nickname-text"><span className="-me-[0.14em] font-mono">"</span>lvsk<span className="ms-[0.08em] -me-[0.1em] font-mono">"</span></span>
                           <span className={`hero__nickname-noise ${skeletonOverlay} text-[10px] motion-reduce:hidden`} aria-hidden="true" />
                         </span>
                       </span>
@@ -80,9 +82,9 @@ export default function App() {
               </h1>
               <p className="m-0 mt-[clamp(8px,0.8vw,12px)]">
                 <span className="sr-only">Creative Technologist, Frontend Specialist, Product Engineer.</span>
-                <span className="hero__role inline-grid place-items-center text-center font-display text-[clamp(16px,min(5.7vw,4svh),32px)]/[1.35] text-scene-muted">
+                <span className="hero__role inline-grid place-items-center text-center font-mono text-[clamp(16px,min(5.7vw,4svh),32px)]/[1.35] text-scene-muted">
                   <span className={`${heroLine} [grid-area:1/1]`}>
-                    <span className="hero__text block" data-hero-role aria-hidden="true">Creative Technologist</span>
+                    <span className="hero__text text-clearance block" data-hero-role aria-hidden="true">Creative Technologist</span>
                     <span className={`${heroSkeleton} text-[10px]`} aria-hidden="true" hidden />
                   </span>
                 </span>
@@ -119,17 +121,19 @@ export default function App() {
                 <div key={key} className="orbit-note invisible absolute top-0 left-0 max-w-[34ch]" data-note={key}>
                   <dt className="sr-only">{term}</dt>
                   <dd className={key === 'summary'
-                    ? 'm-0 font-display text-[clamp(14px,1.15vw,17px)]/[1.35] text-balance text-scene-ink'
-                    : 'm-0 font-mono text-[11px]/[1.4] tracking-[0.08em] text-scene-muted uppercase'}>
+                    ? 'm-0 font-mono text-[clamp(22px,1.885vw,27.3px)]/[1.3] text-balance text-scene-ink'
+                    : key === 'role'
+                      ? 'm-0 font-mono text-[clamp(16.9px,1.3vw,19.5px)]/[1.4] tracking-[0.08em] text-scene-ink uppercase'
+                      : 'm-0 font-mono text-[clamp(15.6px,1.17vw,16.9px)]/[1.4] tracking-[0.08em] text-scene-soft uppercase'}>
                     {key === 'link'
-                      ? <a className="pointer-events-auto text-scene-ink underline decoration-1 underline-offset-4 focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-scene-ink" href="#" />
+                      ? <a className="pointer-events-auto text-scene-ink underline decoration-1 underline-offset-4 focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-scene-ink" href="#" target="_blank" rel="noopener" />
                       : null}
                   </dd>
                 </div>
               ))}
             </dl>
             <div className="orbit-title absolute inset-x-0 top-0 flex items-end justify-center px-page">
-              <h3 id="orbit-title" className="m-0 text-center font-display text-[clamp(40px,min(11vw,12svh),124px)]/[0.98] font-bold tracking-[-0.015em] text-balance text-scene-ink translate-y-[0.22em]">
+              <h3 id="orbit-title" className="m-0 text-center font-title text-[clamp(40px,min(11vw,12svh),124px)]/[0.98] font-normal text-balance text-scene-ink translate-y-[calc(0.22em-24px)]">
                 <span className="orbit-title__text inline-block translate-y-[135%]" />
               </h3>
             </div>

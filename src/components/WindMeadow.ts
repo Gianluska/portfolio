@@ -128,36 +128,17 @@ export class WindMeadow {
     this.bandHeight = this.strip.height / scaleY
     this.groundEdge = edge
     this.groundReach = reach
-    return bottomRow
-  }
-
-  setLightBoundary(top: number, left: number, right: number): void {
-    const outerReach = this.groundReach
-    const innerReach = Math.max(0, Math.min(outerReach, top - this.groundEdge))
-    // Let the light travel farther beside the copy, with no hard edge around it.
-    const w = innerReach === outerReach ? 1 : 128
-    const h = 64
-    const mask = this.groundFalloff
-    mask.width = w
-    mask.height = h
-    const ctx = mask.getContext('2d')!
-    const image = ctx.createImageData(w, h)
-    const transition = Math.min(130, this.width * 0.13)
-    for (let col = 0; col < w; col++) {
-      const x = (col + 0.5) * this.width / w
-      const distance = Math.max(left - x, x - right, 0)
-      const spread = smooth((distance - 12) / transition)
-      const reach = innerReach + (outerReach - innerReach) * spread
-      if (reach === 0) continue
-      for (let row = 0; row < h; row++) {
-        const depth = (row + 0.5) * outerReach / (h * reach)
-        if (depth >= 1) break
-        const remaining = 1 - depth
-        const light = 0.70 * remaining * remaining * (1 + 0.55 * depth)
-        image.data[(row * w + col) * 4 + 3] = Math.round(light * 255)
-      }
+    // Lit blades fade toward the viewer. The copy keeps its own outline, not a cut in the field.
+    const falloff = this.groundFalloff.getContext('2d')!
+    this.groundFalloff.width = 1
+    this.groundFalloff.height = 64
+    const image = falloff.createImageData(1, 64)
+    for (let row = 0; row < 64; row++) {
+      const depth = (row + 0.5) / 64
+      image.data[row * 4 + 3] = Math.round(0.70 * (1 - depth) ** 2 * (1 + 0.55 * depth) * 255)
     }
-    ctx.putImageData(image, 0, 0)
+    falloff.putImageData(image, 0, 0)
+    return bottomRow
   }
 
   draw(target: CanvasRenderingContext2D, time: number, elevation: number, camera: number): void {

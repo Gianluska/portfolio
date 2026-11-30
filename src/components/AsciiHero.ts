@@ -67,7 +67,8 @@ export class AsciiHero {
     if (this.started || this.destroyed) return
     this.started = true
     const name = this.el.querySelector<HTMLElement>('[data-hero-name]')!
-    await Promise.all([
+    // A font that fails to load falls back to the next family; it must not keep the hero hidden.
+    await Promise.allSettled([
       document.fonts.ready,
       document.fonts.load(getComputedStyle(name).font),
       document.fonts.load(getComputedStyle(this.text).font),

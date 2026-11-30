@@ -2,6 +2,8 @@ import { grain, limbAt, limbCurve, smooth } from './SceneGeometry'
 import { EarthSurface } from './EarthSurface'
 
 const RIM = 0.43
+/** Strength of the sparse air above the bright rim: haze, outer veil and drifting currents. */
+const STRATOSPHERE = 0.48
 const TAU = Math.PI * 2
 
 interface Star {
@@ -62,8 +64,10 @@ export class UpperAtmosphere {
         const distance = (y + 0.5) / lh - edge
         const i = (y * lw + x) * 4
         if (distance < 0) {
-          const outerVeil = 0.12 * smooth(1 - Math.abs(distance + 0.12) / 0.075)
-          const air = 0.93 * smooth(1 + distance / 0.065) + 0.105 * smooth(1 + distance / 0.29) + outerVeil
+          const outerVeil = 0.12 * STRATOSPHERE * smooth(1 - Math.abs(distance + 0.12) / 0.075)
+          // Keep the peak at the rim bright, with a tighter falloff into the sparse air.
+          const highlight = 0.95 * smooth(1 + distance / 0.052)
+          const air = highlight + 0.105 * STRATOSPHERE * smooth(1 + distance / 0.29) + outerVeil
           data[i] = data[i + 1] = data[i + 2] = 255
           data[i + 3] = Math.round(Math.min(1, air) * 255)
         } else {
@@ -139,7 +143,7 @@ export class UpperAtmosphere {
       const y1 = lane + curvature * l * l, y2 = lane + curvature * r * r
       // A quadratic control point on the same parabola as the limb keeps the flow attached.
       const center = 2 * (lane + curvature * m * m) - (y1 + y2) * 0.5
-      const glow = light * (0.82 + 0.18 * Math.sin(time * 0.88 + start * TAU))
+      const glow = STRATOSPHERE * light * (0.82 + 0.18 * Math.sin(time * 0.88 + start * TAU))
       for (let band = 0; band < 3; band++) {
         const spread = thickness * depth * (1 - 0.27 * band)
         ctx.globalAlpha = glow * (0.08 + 0.03 * band)

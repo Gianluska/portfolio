@@ -34,7 +34,6 @@ export class Director {
     this.hero = new AsciiHero(refs.hero)
     this.field = new FieldScene(
       refs.field,
-      refs.hero.firstElementChild!,
       () => { void this.hero.start() },
       (altitude, settled, launch) => {
         this.navigation.paint(altitude, settled, launch)
@@ -49,7 +48,6 @@ export class Director {
     )
     this.orbit = new OrbitIndex(refs.space, work, {
       turn: (radians) => this.field.setOrbitTurn(radians),
-      pulse: () => this.field.pulseSun(),
       descend: () => this.navigation.toMeadow(),
     })
   }

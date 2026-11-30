@@ -1,8 +1,9 @@
-import { grain, smooth } from './SceneGeometry'
+import { grain, limbAt, smooth } from './SceneGeometry'
 
 const MAP_SIZE = 256
 const MAP_MASK = MAP_SIZE - 1
 const SURFACE_DEPTH = 0.24
+const SURFACE_FEATHER = 0.10
 const HAZE = 0.044
 const GROUND_SCALE = 110
 /** Strongest turn at the edge of the window, close to the meadow's parallax travel. */
@@ -45,11 +46,14 @@ export class EarthSurface {
   private range = new Float32Array(0)
   private azimuth = new Float32Array(0)
   private visibility = new Uint8Array(0)
+  private rasterDepth = SURFACE_DEPTH
   private lastTurn = Number.NaN
 
   resize(width: number, height: number, curvature: number): void {
+    const { rim, depth } = limbAt(1, 1)
+    const rasterDepth = this.rasterDepth = Math.min(SURFACE_DEPTH + curvature, (1 - rim) / depth)
     const w = this.image.width = Math.max(1, Math.min(Math.ceil(width / 2), 384))
-    const h = this.image.height = Math.max(1, Math.min(Math.ceil(height * 0.08), 96))
+    const h = this.image.height = Math.max(1, Math.min(Math.ceil(height * 0.08 * rasterDepth / SURFACE_DEPTH), 96))
     const pixels = this.pixels = this.context.createImageData(w, h)
     const range = this.range = new Float32Array(w * h)
     const azimuth = this.azimuth = new Float32Array(w * h)
@@ -58,14 +62,17 @@ export class EarthSurface {
     for (let x = 0; x < w; x++) {
       const u = (x + 0.5) / w * 2 - 1
       const edge = curvature * u * u
+      // Keep the surface parallel to the limb, feathering sooner where it meets the viewport.
+      const reach = Math.min(SURFACE_DEPTH, rasterDepth - edge)
       const bearing = Math.asin(u * 0.57)
       for (let y = 0, i = x; y < h; y++, i += w) {
-        const distance = (y + 0.5) / h * SURFACE_DEPTH - edge
-        if (distance <= HAZE) continue // The atmospheric rim keeps its own silhouette and light.
+        const distance = (y + 0.5) / h * rasterDepth - edge
+        if (distance <= HAZE || distance >= reach) continue
         // Rows near the horizon reach far across the ground; the lowest rows are closest.
         range[i] = GROUND_SCALE * 0.09 / (distance - HAZE + 0.03)
         azimuth[i] = bearing
-        visibility[i] = Math.round(255 * smooth((distance - HAZE) / 0.08) * (1 - 0.42 * u * u))
+        const falloff = smooth((reach - distance) / SURFACE_FEATHER)
+        visibility[i] = Math.round(255 * smooth((distance - HAZE) / 0.08) * (1 - 0.42 * u * u) * falloff)
         const p = i * 4
         pixels.data[p] = pixels.data[p + 1] = pixels.data[p + 2] = 255
       }
@@ -93,6 +100,6 @@ export class EarthSurface {
       }
       this.context.putImageData(this.pixels, 0, 0)
     }
-    ctx.drawImage(this.image, 0, rim, width, depth * SURFACE_DEPTH)
+    ctx.drawImage(this.image, 0, rim, width, depth * this.rasterDepth)
   }
 }

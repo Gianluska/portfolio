@@ -9,7 +9,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc",
-    "glyphs": "node scripts/build-glyphs.ts --print"
+    "glyphs": "node scripts/build-glyphs.ts --print",
+    "dither": "node scripts/build-dither.ts"
   },
   "dependencies": {
     "ascii-reveal": "0.3.0",

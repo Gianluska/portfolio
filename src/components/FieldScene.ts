@@ -5,7 +5,7 @@ import { MAX_TURN } from './EarthSurface'
 import { cameraTravel, HORIZON, PARALLAX_GAIN, smooth } from './SceneGeometry'
 import { flightEase } from '../lib/ease'
 
-const SUNRISE = 3.8
+const SUNRISE = 3.04
 const FRAME_TIME = 1000 / 60
 const ORBIT_FRAME_TIME = 1000 / 30
 const CURSOR_CENTER_GAIN = 0.5 / PARALLAX_GAIN
@@ -13,8 +13,11 @@ const ASCENT_SECONDS = 3.5
 const DESCENT_SECONDS = 2.4
 const GROUND_TRAVEL = 2.65
 const LAUNCH_SECONDS = 1.8
+/** Share of the launch after which the camera lifts off, while the wave and the title glitch play on. */
+const LIFTOFF_AT = 0.5
 const LAUNCH_RECOVERY_SECONDS = 0.58
-const PULSE_SECONDS = 1.3
+
+const launchGlowAt = (cue: number): number => smooth((cue - 0.04) / 0.40) * (1 - smooth((cue - 0.44) / 0.49))
 
 type FieldState = 'waiting' | 'sunrise' | 'daylight' | 'still' | 'launch' | 'flight' | 'space'
 
@@ -28,9 +31,6 @@ export class FieldScene {
   private width = 0
   private height = 0
   private scale = 0
-  private groundLimit = 0
-  private groundLeft = 0
-  private groundRight = 0
   private dynamicBottom = 0
   private sceneryPainted = false
   private started = false
@@ -59,11 +59,9 @@ export class FieldScene {
   private carryVelocity = 0
   private orbitTurn = 0
   private paintedTurn = 0
-  private pulseTime = -1
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    private readonly hero: Element,
     private readonly onHeroReady: () => void,
     private readonly onAltitude: (altitude: number, settled: boolean, launch: number) => void,
   ) {
@@ -82,7 +80,6 @@ export class FieldScene {
     if (this.motion.matches) this.skipFlight()
     this.resize()
     this.observer.observe(this.canvas)
-    this.observer.observe(this.hero)
     this.resume()
   }
 
@@ -113,13 +110,6 @@ export class FieldScene {
     else this.resume()
   }
 
-  /** A smaller echo of the takeoff wave, sent when an item settles beneath the sun. */
-  pulseSun(): void {
-    if (!this.started || this.motion.matches) return
-    this.pulseTime = 0
-    this.resume()
-  }
-
   private finishFlight(): void {
     this.altitude = this.destination
     this.flightTime = this.flightDuration
@@ -134,23 +124,25 @@ export class FieldScene {
 
   private advanceLaunch(dt: number): number {
     if (this.launchArmed) {
-      const remaining = (1 - this.launchProgress) * LAUNCH_SECONDS
-      this.launchProgress = dt < remaining ? this.launchProgress + dt / LAUNCH_SECONDS : 1
-      const cue = this.launchProgress
-      this.launchGlow = smooth((cue - 0.04) / 0.40) * (1 - smooth((cue - 0.44) / 0.49))
+      const remaining = Math.max(0, (LIFTOFF_AT - this.launchProgress) * LAUNCH_SECONDS)
+      this.launchProgress += Math.min(dt, remaining) / LAUNCH_SECONDS
+      this.launchGlow = launchGlowAt(this.launchProgress)
       if (dt < remaining) return 0
       this.launchArmed = false
       return dt - remaining
     }
 
-    if (this.launchGlow > 0) {
-      this.launchGlow *= Math.exp(-dt / 0.12)
-      if (this.launchGlow < 0.004) this.launchGlow = 0
-    }
     if (this.launchProgress > 0) {
       if (this.altitude >= 0.26) this.launchProgress = 0
       else if (this.destination === 0) this.launchProgress = Math.max(0, this.launchProgress - dt / LAUNCH_RECOVERY_SECONDS)
       else this.launchProgress = Math.min(1, this.launchProgress + dt / LAUNCH_SECONDS)
+    }
+    // The wave finishes its own curve during the climb; an interrupted launch lets it fade instead.
+    if (this.destination === 1 && this.launchProgress > 0) {
+      this.launchGlow = launchGlowAt(this.launchProgress)
+    } else if (this.launchGlow > 0) {
+      this.launchGlow *= Math.exp(-dt / 0.12)
+      if (this.launchGlow < 0.004) this.launchGlow = 0
     }
     return dt
   }
@@ -171,26 +163,16 @@ export class FieldScene {
     const bounds = this.canvas.getBoundingClientRect()
     const w = Math.max(1, bounds.width), h = Math.max(1, bounds.height)
     const scale = CanvasPalette.scale(w, h)
-    const copy = this.hero.getBoundingClientRect()
-    const groundLimit = Math.floor(copy.top - bounds.top - Math.min(10, h * 0.012))
-    const groundLeft = Math.floor(copy.left - bounds.left)
-    const groundRight = Math.ceil(copy.right - bounds.left)
     const viewportChanged = w !== this.width || h !== this.height || scale !== this.scale
-    if (!viewportChanged && groundLimit === this.groundLimit && groundLeft === this.groundLeft && groundRight === this.groundRight) return
-    if (viewportChanged) {
-      this.width = w
-      this.height = h
-      this.scale = scale
-      this.palette.resize(w, h, scale)
-      this.setTransform()
-      this.sky.resize(w, h)
-      this.dynamicBottom = this.meadow.resize(w, h, this.canvas.width, this.canvas.height)
-      this.sceneryPainted = false
-    }
-    this.groundLimit = groundLimit
-    this.groundLeft = groundLeft
-    this.groundRight = groundRight
-    this.meadow.setLightBoundary(groundLimit, groundLeft, groundRight)
+    if (!viewportChanged) return
+    this.width = w
+    this.height = h
+    this.scale = scale
+    this.palette.resize(w, h, scale)
+    this.setTransform()
+    this.sky.resize(w, h)
+    this.dynamicBottom = this.meadow.resize(w, h, this.canvas.width, this.canvas.height)
+    this.sceneryPainted = false
     this.draw()
   }
 
@@ -222,13 +204,10 @@ export class FieldScene {
     const camera = still ? 0 : this.camera
     const groundOffset = altitude * this.height * GROUND_TRAVEL
     const time = still ? 0 : this.clock
-    const pulse = this.pulseTime < 0 ? 0 : this.pulseTime / PULSE_SECONDS
-    const pulseGlow = 0.62 * smooth(pulse / 0.16) * (1 - smooth((pulse - 0.2) / 0.8))
-    const launching = this.launchGlow > 0
     const turn = (still ? 0 : this.earthSteer) * MAX_TURN + this.orbitTurn
     this.paintedTurn = this.orbitTurn
     const elevation = this.sky.draw(ctx, rise, time, camera, altitude, groundOffset,
-      launching ? this.launchGlow : pulseGlow, launching ? this.launchProgress : 0.1 + 0.52 * pulse, turn)
+      this.launchGlow, this.launchProgress, turn)
     if (groundOffset + this.height * (HORIZON - 0.1) < this.height) {
       if (!grounded) {
         ctx.save()
@@ -283,15 +262,11 @@ export class FieldScene {
       const earthGap = earthTarget - this.earthSteer
       this.earthSteer = Math.abs(earthGap) < 0.001
         ? earthTarget : this.earthSteer + earthGap * -Math.expm1(-dt / 0.24)
-      if (this.pulseTime >= 0) {
-        this.pulseTime += dt
-        if (this.pulseTime >= PULSE_SECONDS) this.pulseTime = -1
-      }
     }
     this.previousFrame = now
     if (now >= this.nextPaint - 0.5) {
-      // Turning the planet or pulsing the sun borrows the full frame rate until it settles.
-      const resting = this.paintedTurn === this.orbitTurn && this.pulseTime < 0
+      // Turning the planet borrows the full frame rate until it settles.
+      const resting = this.paintedTurn === this.orbitTurn
       const interval = this.state === 'space' && this.destination === 1 && resting ? ORBIT_FRAME_TIME : FRAME_TIME
       this.nextPaint = this.nextPaint === 0 ? now + interval
         : this.nextPaint + (1 + Math.floor((now - this.nextPaint + 0.5) / interval)) * interval

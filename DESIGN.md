@@ -12,9 +12,9 @@ A abertura `lvsk` termina sobre o mesmo grafite da cena. O sol nasce no horizont
 
 ## Hero
 
-O hero fica centralizado a `60svh`, sobre o solo escuro e sem grama atrás do texto. O título em Redaction 35 Bold 700 usa o mesmo marfim da cena (`#ece7cd`) e varia com largura e altura para caber em retrato e paisagem. A role em Redaction 35 Regular 400 fica abaixo, centralizada. Hover ou foco visível abre um slot inline para `"lvsk"` com o mesmo peso e linha de base, em tamanho `0.9em` e marfim atenuado; o nome acessível permanece estável. Com movimento reduzido, a troca de apelido é instantânea.
+O hero fica centralizado a `77svh`, sobre o prado; a grama iluminada passa por trás dele e só some num contorno da cor da cena com 20% do tamanho da fonte em volta de cada letra (`.text-clearance`); o céu ocupa 65% da altura e o prado 35%. O nome em Windraw Aesthetic Italic usa o mesmo marfim da cena (`#ece7cd`) e varia com largura e altura para caber em retrato e paisagem. A role em ProFontWindows fica abaixo, centralizada. Hover ou foco visível abre um slot inline para `"lvsk"`: o texto na mesma Windraw do nome e as aspas em ProFontWindows, que a Windraw não tem, em tamanho `0.9em` e marfim atenuado; o nome acessível permanece estável. Com movimento reduzido, a troca de apelido é instantânea.
 
-A família [Redaction 35](https://fonts.google.com/specimen/Redaction+35) unifica o hero; Geist Mono permanece nos glifos. Ambas são locais e usam SIL OFL 1.1. Licenças: `public/fonts/redaction-35-OFL.txt` e `public/fonts/geist-OFL.txt`.
+Windraw Aesthetic Italic fica só nos títulos grandes (nome e empresa da órbita): tem apenas letras sem acento, dígitos, ponto e vírgula, e é gratuita só para uso pessoal (`public/fonts/windraw-aesthetic-README.txt`). ProFontWindows cobre todo o resto do texto; termos em `public/fonts/ProFont Redistribution Terms.txt`. Geist Mono (SIL OFL 1.1, `public/fonts/geist-OFL.txt`) permanece nos glifos ASCII.
 
 O pacote MIT `ascii-reveal` 0.3.0 fornece o skeleton `dither`. O controlador mede as linhas usando Geist Mono, respeita o limite de 96 colunas e desmonta o `ResizeObserver` ao concluir ou cancelar o efeito. A entrada começa depois que o disco solar libera a área do texto. O nome e a role entram com 50 ms de diferença; o skeleton cobre e libera cada linha em duas fases de 450 ms. Nas trocas seguintes, só a role anima, com pausa de leitura de 3,2 s. O apelido tem ciclo independente.
 
@@ -23,7 +23,7 @@ A role é texto não interativo: clique, Enter e espaço não pausam nem reinici
 
 ## Amanhecer
 
-A câmera permanece frontal e nivelada. O plano do campo começa a 39% da altura, com três cristas de vale ao fundo. O primeiro quadro tem apenas o fundo grafite. Em 3,8 s, o sol acelera ao sair do horizonte e desacelera progressivamente até repousar a 15% da altura. Conforme sobe, a luz alcança primeiro a grama logo abaixo do disco, depois se abre para as laterais e avança em direção ao primeiro plano antes do reveal do hero.
+A câmera permanece frontal e nivelada. O plano do campo começa a 65% da altura, com três cristas de vale ao fundo. O primeiro quadro tem apenas o fundo grafite. Em 3,04 s, o sol acelera ao sair do horizonte e desacelera progressivamente até repousar a 15% da altura. Conforme sobe, a luz alcança primeiro a grama logo abaixo do disco, depois se abre para as laterais e avança em direção ao primeiro plano antes do reveal do hero.
 
 Duas camadas de nuvens deslizam a velocidades diferentes. Os filamentos mais próximos velam trechos do disco solar com pontos grafite, deixando seu contorno legível. O halo pulsa devagar sem redimensionar o disco.
 
@@ -43,13 +43,15 @@ Uma faixa densa de lâminas finas recorta o horizonte. O solo abaixo mantém a m
 
 ## Subida ao espaço
 
-A rolagem nativa fornece apenas o gatilho: cruzar 65% do percurso para baixo inicia a preparação; voltar a 35% cancela a preparação ou inicia a descida. Nos primeiros 1,8 s, o texto do campo se desfaz em faixas descendentes e uma onda de luz se expande ao redor do sol sem alterar o disco. A câmera permanece parada antes da subida de 3,5 s; a descida dura 2,4 s. Se o usuário cruzar o limiar oposto durante o voo, a câmera parte da altitude atual. Os dois botões oferecem o mesmo percurso por toque ou teclado.
+A rolagem nativa fornece apenas o gatilho: cruzar 65% do percurso para baixo inicia a preparação; voltar a 35% cancela a preparação ou inicia a descida. Ao iniciar, o texto do campo se desfaz em faixas descendentes e uma onda de luz se expande ao redor do sol sem alterar o disco; os dois efeitos duram 1,8 s. A câmera fica parada só na primeira metade, 0,9 s, e a subida de 3,5 s começa enquanto o texto ainda some; a descida dura 2,4 s. Se o usuário cruzar o limiar oposto durante o voo, a câmera parte da altitude atual. Os dois botões oferecem o mesmo percurso por toque ou teclado.
 
 O disco solar preserva seu centro e raio durante todo o voo. Depois do campo, passam os cúmulos próximos, com copas iluminadas e bases sombreadas, e os filamentos de cirros em outra velocidade. A névoa da estratosfera se afina até marcar a curvatura da atmosfera, enquanto o halo se contrai e as estrelas aparecem.
 
 A câmera começa a frear antes do destino, passa ligeiramente do ponto de repouso e assenta uma vez, sem deslocar o disco solar. O nome da empresa selecionada nasce atrás do horizonte durante a frenagem; se o scroll inverter no meio do voo, a câmera conserva o impulso ao mudar de direção.
 
 Em órbita, cada estrela pulsa em seu próprio ritmo, sem mudar de posição. Faixas translúcidas correm em velocidades diferentes ao longo da estratosfera. O movimento horizontal do mouse gira a Terra em até 2° por lado em torno do eixo entre o observador e o centro do planeta. O contorno e o brilho da borda ficam fixos; só a superfície e as faixas deslizam por baixo deles. O sol, as estrelas e o texto não se movem. Ao sair da janela, a Terra volta suavemente ao centro. A órbita usa o mesmo Canvas de dois tons, com rasterização a 30 quadros por segundo.
+
+O pontilhado da superfície acompanha a curva da Terra e perde densidade antes do fim da faixa ou da borda inferior da tela.
 
 ### Experiências em órbita
 
@@ -59,7 +61,7 @@ Cada empresa é um ponto numa curva paralela ao contorno, abaixo da faixa brilha
 
 Navegar é girar o planeta. Roda do mouse ou trackpad, setas, Home/End, clique num vizinho, arraste horizontal e swipe vertical avançam um item por vez, com um pequeno overshoot. A superfície e as correntes giram junto com os rótulos. A inércia do trackpad não pula itens. Nas pontas, a Terra se inclina para o item ausente e volta. Rolar para cima ou fazer swipe para baixo a partir do primeiro item devolve o controle à página e inicia a descida.
 
-O título do item ativo, em Redaction 35 Bold, fica sobre o horizonte. Sua base e seus descendentes ficam escondidos atrás da borda iluminada. Ao trocar de item, o título atual se põe com uma breve subida antes de afundar. Quando o novo ponto passa sob o sol, o halo dá um pulso menor que o da decolagem, e o novo título nasce com a mesma curva do nascer do sol.
+O título do item ativo, em Windraw Aesthetic Italic e sem acentos, repousa acima da borda iluminada, onde o pontilhado da estratosfera é mais ralo. Em telas baixas, o título sobe menos para não encostar na constelação. Ao trocar de item, o título atual se põe com uma breve subida antes de afundar, e o novo título nasce com a mesma curva do nascer do sol quando seu ponto passa sob o sol.
 
 Os detalhes (período, papel, resumo, stack e link) formam uma constelação entre o sol e o título. Cada linha tem uma estrela em cruz, ligada à próxima por um traço pontilhado que se desenha por máscara. Em telas largas, as estrelas ficam penduradas sob o sol e os textos se abrem para fora. Em telas estreitas, as estrelas ficam numa margem e o texto se lê para dentro.
 

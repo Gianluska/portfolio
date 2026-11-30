@@ -10,15 +10,23 @@ const LEAVE_AT = 0.9
 const SET_SECONDS = 0.34
 const RISE_SECONDS = 1.05
 const BELOW_HORIZON = 135
+/** Matches the -24px in the title's CSS: the title rests higher but still sets from the same depth. */
+const TITLE_LIFT = 24
+/** The title rests up to 50% of its own height above its base position. */
+const TITLE_RAISE = 0.5
+const TITLE_SET = { yPercent: BELOW_HORIZON, y: TITLE_LIFT }
 const WHEEL_STEP = 24
 const SWIPE = 48
 /** The title stands on the top of the bright rim rather than its center line. */
 const HORIZON_INSET = 0.034
 const SVG = 'http://www.w3.org/2000/svg'
+/** Gap between a star and the first letter of its note. */
+const NOTE_GAP = 18
+/** How far the lanes spread from the sun's column, as a share of the frame width. */
+const LANE_SPREAD = 0.26
 
 export interface OrbitHandlers {
   turn(radians: number): void
-  pulse(): void
   descend(): void
 }
 
@@ -56,6 +64,8 @@ export class OrbitIndex {
   private width = 0
   private height = 0
   private curve = 0
+  /** Pixels the shown title rests above its CSS position, measured with its chart. */
+  private titleRaise = 0
   private altitude = 0
   private interactive = false
   private entered = false
@@ -89,7 +99,7 @@ export class OrbitIndex {
     this.heading = this.titleFrame.querySelector('h3')!
     this.title = space.querySelector<HTMLElement>('.orbit-title__text')!
     this.status = space.querySelector<HTMLElement>('.orbit-status')!
-    gsap.set(this.title, { yPercent: BELOW_HORIZON })
+    gsap.set(this.title, TITLE_SET)
     gsap.set([...this.notes, this.chart], { autoAlpha: 0 })
 
     this.buttons.forEach((button, i) => button.addEventListener('click', () => this.select(i, true)))
@@ -171,27 +181,49 @@ export class OrbitIndex {
     const w = this.width, h = this.height
     const item = this.work[this.shown]
     const { rim, depth } = limbAt(1, h)
-    const top = h * SUN_AT_REST + sunRadius(w, h) * 1.6
-    const bottom = rim - depth * HORIZON_INSET - this.heading.offsetHeight - Math.max(20, h * 0.04)
-    const row = Math.max(26, (bottom - top) / this.notes.length)
+    const radius = sunRadius(w, h)
+    const sunBottom = h * SUN_AT_REST + radius
+    const heading = this.heading.getBoundingClientRect()
+    // Measure the CSS offset on the heading, independently of the animated title inside it.
+    const resting = rim - depth * HORIZON_INSET + heading.top - this.titleFrame.getBoundingClientRect().bottom
     const margin = Math.min(40, Math.max(18, w * 0.024))
     const narrow = w < 760
-    const stars: [number, number][] = []
-    this.notes.forEach((note, i) => {
+    const xs = this.notes.map((note, i) => {
       const lane = item.chart[i]
       // Wide frames hang the stars beneath the sun and write outward; narrow ones keep a gutter.
       const outward = !narrow && lane < 0.5
       const x = narrow
         ? margin + 6 + lane * 0.12 * w
-        : w * (lane < 0.5 ? 0.44 - (0.5 - lane) * 0.4 : 0.56 + (lane - 0.5) * 0.4)
-      const y = top + row * (i + 0.5)
-      stars.push([x, y])
-      note.style.left = outward ? '' : `${x + 14}px`
-      note.style.right = outward ? `${w - x + 14}px` : ''
-      note.style.top = `${y - 8}px`
-      note.style.maxWidth = `${Math.max(120, outward ? x - 14 - margin : w - x - 14 - margin)}px`
+        : w * (lane < 0.5 ? 0.45 - (0.5 - lane) * LANE_SPREAD : 0.55 + (lane - 0.5) * LANE_SPREAD)
+      // 'auto' rather than '' so the stylesheet's left-0 cannot pin a right-aligned note.
+      note.style.left = outward ? 'auto' : `${x + NOTE_GAP}px`
+      note.style.right = outward ? `${w - x + NOTE_GAP}px` : 'auto'
+      note.style.maxWidth = `${Math.max(120, outward ? x - NOTE_GAP - margin : w - x - NOTE_GAP - margin)}px`
       note.style.textAlign = outward ? 'right' : 'left'
       note.dataset.side = outward ? 'left' : 'right'
+      return x
+    })
+    // Rows share the sky by the height of their notes, so a wrapped summary gets the room it needs.
+    const heights = this.notes.map((note) => note.offsetHeight)
+    const total = heights.reduce((sum, height) => sum + height, 0)
+    // Short frames first close the gap between chart and title, then give up part of the title's raise.
+    const minGap = 8
+    const crowded = sunBottom + 16 + total + minGap * this.notes.length
+    this.titleRaise = Math.max(0, Math.min(heading.height * TITLE_RAISE, resting - minGap - crowded))
+    if (!this.story?.isActive()) gsap.set(this.title, { y: -this.titleRaise })
+    const titleTop = resting - this.titleRaise
+    const bottom = titleTop - Math.max(minGap, Math.min(Math.max(20, h * 0.04), titleTop - crowded))
+    // Short frames lift the chart toward the sun before the rows close up on the title.
+    const top = Math.max(sunBottom + 16, Math.min(sunBottom + radius * 0.6, bottom - total - 16 * this.notes.length))
+    const gap = Math.max(minGap, (bottom - top - total) / this.notes.length)
+    let cursor = top + gap / 2
+    const stars: [number, number][] = []
+    this.notes.forEach((note, i) => {
+      // The star sits level with the middle of the note's first line.
+      const line = parseFloat(getComputedStyle(this.values[i]).lineHeight) || 18
+      note.style.top = `${cursor}px`
+      stars.push([xs[i], cursor + line / 2])
+      cursor += heights[i] + gap
     })
 
     this.chart.replaceChildren()
@@ -211,15 +243,24 @@ export class OrbitIndex {
     path.setAttribute('d', d)
     path.setAttribute('fill', 'none')
     path.setAttribute('stroke', 'currentColor')
-    path.setAttribute('stroke-opacity', '0.32')
-    path.setAttribute('stroke-dasharray', '2 5')
+    path.setAttribute('stroke-opacity', '0.5')
+    path.setAttribute('stroke-dasharray', '2 4')
     path.setAttribute('mask', 'url(#orbit-chart-mask)')
     this.chart.append(mask, path)
     for (const [x, y] of stars) {
-      const star = document.createElementNS(SVG, 'path')
-      star.setAttribute('d', `M${x - 3.5} ${y}H${x + 3.5}M${x} ${y - 3.5}V${y + 3.5}`)
-      star.setAttribute('stroke', 'currentColor')
+      // A faint halo and a longer cross set the chart apart from the scattered background stars.
+      const star = document.createElementNS(SVG, 'g')
       star.classList.add('orbit-chart__star')
+      const halo = document.createElementNS(SVG, 'circle')
+      halo.setAttribute('cx', `${x}`)
+      halo.setAttribute('cy', `${y}`)
+      halo.setAttribute('r', '8')
+      halo.setAttribute('fill', 'currentColor')
+      halo.setAttribute('fill-opacity', '0.14')
+      const cross = document.createElementNS(SVG, 'path')
+      cross.setAttribute('d', `M${x - 5} ${y}H${x + 5}M${x} ${y - 5}V${y + 5}`)
+      cross.setAttribute('stroke', 'currentColor')
+      star.append(halo, cross)
       this.chart.append(star)
     }
   }
@@ -227,7 +268,8 @@ export class OrbitIndex {
   private fill(i: number): void {
     const item = this.work[i]
     this.shown = i
-    this.title.textContent = item.name
+    // The title face has no accented letters, so it shows the bare forms ("Boticario").
+    this.title.textContent = item.name.normalize('NFD').replace(/\p{M}/gu, '')
     const [period, role, summary, stack] = this.values
     period.textContent = item.period
     role.textContent = item.role
@@ -257,12 +299,12 @@ export class OrbitIndex {
     this.position = this.index
     this.shown = -1
     if (this.motion.matches) {
-      gsap.set(this.title, { yPercent: BELOW_HORIZON })
+      gsap.set(this.title, TITLE_SET)
       gsap.set([...this.notes, this.chart], { autoAlpha: 0 })
       return
     }
     this.story = gsap.timeline()
-      .to(this.title, { yPercent: BELOW_HORIZON, duration: SET_SECONDS, ease: setEase }, 0)
+      .to(this.title, { ...TITLE_SET, duration: SET_SECONDS, ease: setEase }, 0)
       .to([...this.notes, this.chart], { autoAlpha: 0, duration: 0.2, ease: setEase }, 0)
   }
 
@@ -321,7 +363,7 @@ export class OrbitIndex {
     const index = this.index
     if (this.motion.matches) {
       this.fill(index)
-      gsap.set(this.title, { yPercent: 0 })
+      gsap.set(this.title, { yPercent: 0, y: -this.titleRaise })
       gsap.set([...this.notes, this.chart], { autoAlpha: 1, x: 0 })
       return
     }
@@ -329,17 +371,15 @@ export class OrbitIndex {
     const story = this.story = gsap.timeline()
     const switching = this.shown >= 0
     if (switching) {
-      story.to(this.title, { yPercent: BELOW_HORIZON, duration: SET_SECONDS, ease: setEase }, 0)
+      story.to(this.title, { ...TITLE_SET, duration: SET_SECONDS, ease: setEase }, 0)
       story.to([...this.notes, this.chart], { autoAlpha: 0, duration: 0.2, ease: setEase }, 0)
     }
     // The new title starts rising as its marker crosses beneath the sun.
     const turning = this.turnTween?.isActive() ? this.turnTween.duration() * 0.42 : 0
     const rise = Math.max(story.duration(), turning)
-    story.add(() => {
-      this.fill(index)
-      if (switching) this.handlers.pulse()
-    }, rise)
-    story.fromTo(this.title, { yPercent: BELOW_HORIZON }, { yPercent: 0, duration: RISE_SECONDS, ease: riseEase }, rise)
+    story.add(() => this.fill(index), rise)
+    // The raise is read when the rise starts, after fill() has measured the new chart.
+    story.fromTo(this.title, TITLE_SET, { yPercent: 0, y: () => -this.titleRaise, duration: RISE_SECONDS, ease: riseEase }, rise)
     // fill() rebuilds the chart, so its stars are animated only once they exist.
     story.add(() => this.drawChart(), rise + 0.2)
   }

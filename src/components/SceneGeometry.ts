@@ -1,4 +1,4 @@
-export const HORIZON = 0.39
+export const HORIZON = 0.65
 export const SUN_DEPTH = 0.09
 export const PARALLAX_GAIN = 1.15
 
