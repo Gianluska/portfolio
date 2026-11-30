@@ -115,26 +115,28 @@ export default function App() {
             ))}
           </ol>
           <article className="orbit-focus pointer-events-none absolute inset-0" aria-labelledby="orbit-title">
-            <svg className="orbit-chart absolute inset-0 size-full overflow-visible text-scene-ink" aria-hidden="true" />
-            <dl className="orbit-notes m-0">
-              {noteFields.map(([key, term]) => (
-                <div key={key} className="orbit-note invisible absolute top-0 left-0 max-w-[34ch]" data-note={key}>
-                  <dt className="sr-only">{term}</dt>
-                  <dd className={key === 'summary'
-                    ? 'm-0 font-mono text-[clamp(22px,1.885vw,27.3px)]/[1.3] text-balance text-scene-ink'
-                    : key === 'role'
-                      ? 'm-0 font-mono text-[clamp(16.9px,1.3vw,19.5px)]/[1.4] tracking-[0.08em] text-scene-ink uppercase'
-                      : 'm-0 font-mono text-[clamp(15.6px,1.17vw,16.9px)]/[1.4] tracking-[0.08em] text-scene-soft uppercase'}>
-                    {key === 'link'
-                      ? <a className="pointer-events-auto text-scene-ink underline decoration-1 underline-offset-4 focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-scene-ink" href="#" target="_blank" rel="noopener" />
-                      : null}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <div className="orbit-details">
+              <svg className="orbit-chart absolute inset-0 size-full overflow-visible text-scene-ink" aria-hidden="true" />
+              <dl className="orbit-notes m-0">
+                {noteFields.map(([key, term]) => (
+                  <div key={key} className="orbit-note invisible absolute top-0 left-0 max-w-[34ch]" data-note={key}>
+                    <dt className="sr-only">{term}</dt>
+                    <dd className={key === 'summary'
+                      ? 'm-0 font-mono text-[clamp(22px,1.885vw,27.3px)]/[1.3] text-balance text-scene-ink'
+                      : key === 'role'
+                        ? 'm-0 font-mono text-[clamp(16.9px,1.3vw,19.5px)]/[1.4] tracking-[0.08em] text-scene-ink uppercase'
+                        : 'm-0 font-mono text-[clamp(15.6px,1.17vw,16.9px)]/[1.4] tracking-[0.08em] text-scene-soft uppercase'}>
+                      {key === 'link'
+                        ? <a className="pointer-events-auto text-scene-ink underline decoration-1 underline-offset-4 focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-scene-ink" href="#" target="_blank" rel="noopener" />
+                        : null}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
             <div className="orbit-title absolute inset-x-0 top-0 flex items-end justify-center px-page">
               <h3 id="orbit-title" className="m-0 text-center font-title text-[clamp(40px,min(11vw,12svh),124px)]/[0.98] font-normal text-balance text-scene-ink translate-y-[calc(0.22em-24px)]">
-                <span className="orbit-title__text inline-block translate-y-[135%]" />
+                <span className="orbit-title__text inline-block" />
               </h3>
             </div>
           </article>

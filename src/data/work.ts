@@ -14,7 +14,7 @@ export interface WorkItem {
 export const work: WorkItem[] = [
   {
     name: 'GLS.AI',
-    period: '2025 — now',
+    period: '2024 — now',
     role: 'Senior product engineer',
     summary: 'Builds the interfaces operations teams use to run loans from onboarding to final settlement.',
     stack: ['Ruby on Rails', 'Tailwind', 'Stimulus'],

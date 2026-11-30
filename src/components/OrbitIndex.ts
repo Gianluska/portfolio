@@ -9,12 +9,14 @@ const ENTER_AT = 0.94
 const LEAVE_AT = 0.9
 const SET_SECONDS = 0.34
 const RISE_SECONDS = 1.05
+/** A title is fully behind the limb halfway to the adjacent marker. */
+const TITLE_ARC = 0.5
+const TITLE_FULL_ARC = 0.1
 const BELOW_HORIZON = 135
 /** Matches the -24px in the title's CSS: the title rests higher but still sets from the same depth. */
 const TITLE_LIFT = 24
 /** The title rests up to 50% of its own height above its base position. */
 const TITLE_RAISE = 0.5
-const TITLE_SET = { yPercent: BELOW_HORIZON, y: TITLE_LIFT }
 const WHEEL_STEP = 24
 const SWIPE = 48
 /** The title stands on the top of the bright rim rather than its center line. */
@@ -58,6 +60,7 @@ export class OrbitIndex {
   private readonly titleFrame: HTMLElement
   private readonly heading: HTMLElement
   private readonly title: HTMLElement
+  private readonly details: HTMLElement
   private readonly status: HTMLElement
   private readonly motion = matchMedia('(prefers-reduced-motion: reduce)')
   private readonly observer = new ResizeObserver(() => this.resize())
@@ -66,6 +69,8 @@ export class OrbitIndex {
   private curve = 0
   /** Pixels the shown title rests above its CSS position, measured with its chart. */
   private titleRaise = 0
+  /** The title's rise on arrival from the meadow, separate from its bearing on the planet. */
+  private lift = 0
   private altitude = 0
   private interactive = false
   private entered = false
@@ -98,8 +103,8 @@ export class OrbitIndex {
     this.titleFrame = space.querySelector<HTMLElement>('.orbit-title')!
     this.heading = this.titleFrame.querySelector('h3')!
     this.title = space.querySelector<HTMLElement>('.orbit-title__text')!
+    this.details = space.querySelector<HTMLElement>('.orbit-details')!
     this.status = space.querySelector<HTMLElement>('.orbit-status')!
-    gsap.set(this.title, TITLE_SET)
     gsap.set([...this.notes, this.chart], { autoAlpha: 0 })
 
     this.buttons.forEach((button, i) => button.addEventListener('click', () => this.select(i, true)))
@@ -139,7 +144,10 @@ export class OrbitIndex {
     this.height = height
     this.curve = limbCurve(width, height)
     this.layoutArc()
-    if (this.shown >= 0) this.layoutNotes()
+    if (this.shown >= 0) {
+      this.layoutNotes()
+      this.layoutTitle()
+    }
   }
 
   private layoutArc = (): void => {
@@ -174,6 +182,27 @@ export class OrbitIndex {
       clip += `, ${(u + 1) * w / 2}px ${horizon + 0.35 * bulge * u * u}px`
     }
     this.titleFrame.style.clipPath = `${clip})`
+
+    if (this.entered && this.shown !== this.index && (this.motion.matches
+      || (Math.abs(this.shown - this.position) >= TITLE_ARC && Math.abs(this.index - this.position) < TITLE_ARC))) {
+      this.show(this.index)
+    }
+    this.layoutTitle()
+  }
+
+  private layoutTitle = (): void => {
+    if (this.shown < 0) return
+    const away = this.motion.matches ? 0 : this.shown - this.position
+    const arc = Math.min(1, Math.max(0, (Math.abs(away) - TITLE_FULL_ARC) / (TITLE_ARC - TITLE_FULL_ARC)))
+    const reveal = riseEase(1 - arc)
+    const lift = this.lift * reveal
+    const x = away * this.gap * this.width / 2
+    const y = TITLE_LIFT - lift * (TITLE_LIFT + this.titleRaise)
+    this.title.style.transform = `translate(${x}px, ${y}px) translateY(${(1 - lift) * BELOW_HORIZON}%)`
+    this.title.style.opacity = `${lift}`
+    this.title.style.visibility = lift > 0 ? 'visible' : 'hidden'
+    this.details.style.opacity = `${reveal}`
+    this.details.style.visibility = reveal > 0 ? 'visible' : 'hidden'
   }
 
   /** Charts the selected item's details as stars in the sky between the sun and its title. */
@@ -210,7 +239,6 @@ export class OrbitIndex {
     const minGap = 8
     const crowded = sunBottom + 16 + total + minGap * this.notes.length
     this.titleRaise = Math.max(0, Math.min(heading.height * TITLE_RAISE, resting - minGap - crowded))
-    if (!this.story?.isActive()) gsap.set(this.title, { y: -this.titleRaise })
     const titleTop = resting - this.titleRaise
     const bottom = titleTop - Math.max(minGap, Math.min(Math.max(20, h * 0.04), titleTop - crowded))
     // Short frames lift the chart toward the sun before the rows close up on the title.
@@ -265,7 +293,8 @@ export class OrbitIndex {
     }
   }
 
-  private fill(i: number): void {
+  private show(i: number): void {
+    this.chartStory?.kill()
     const item = this.work[i]
     this.shown = i
     // The title face has no accented letters, so it shows the bare forms ("Boticario").
@@ -282,13 +311,24 @@ export class OrbitIndex {
     arrow.textContent = '↗'
     this.link.append(arrow)
     this.layoutNotes()
+    if (this.motion.matches) {
+      gsap.set([...this.notes, this.chart], { autoAlpha: 1, x: 0 })
+    } else {
+      gsap.set([...this.notes, this.chart], { autoAlpha: 0 })
+      this.drawChart()
+    }
   }
 
   private enter(): void {
     this.entered = true
     this.turnTween?.kill()
     this.position = this.index
-    this.tell()
+    this.story?.kill()
+    this.lift = this.motion.matches ? 1 : 0
+    this.show(this.index)
+    if (!this.motion.matches) {
+      this.story = gsap.timeline().to(this, { lift: 1, duration: RISE_SECONDS, ease: riseEase, onUpdate: this.layoutTitle })
+    }
   }
 
   private leave(): void {
@@ -296,15 +336,13 @@ export class OrbitIndex {
     this.story?.kill()
     this.chartStory?.kill()
     this.turnTween?.kill()
-    this.position = this.index
-    this.shown = -1
     if (this.motion.matches) {
-      gsap.set(this.title, TITLE_SET)
+      this.lift = 0
       gsap.set([...this.notes, this.chart], { autoAlpha: 0 })
       return
     }
     this.story = gsap.timeline()
-      .to(this.title, { ...TITLE_SET, duration: SET_SECONDS, ease: setEase }, 0)
+      .to(this, { lift: 0, duration: SET_SECONDS, ease: setEase, onUpdate: this.layoutTitle }, 0)
       .to([...this.notes, this.chart], { autoAlpha: 0, duration: 0.2, ease: setEase }, 0)
   }
 
@@ -321,7 +359,6 @@ export class OrbitIndex {
     this.spin(next)
     if (!changed) return
     this.status.textContent = `${next + 1} of ${this.work.length}: ${this.work[next].name}`
-    this.tell()
   }
 
   private step(direction: number): void {
@@ -355,40 +392,12 @@ export class OrbitIndex {
       .to(this, { position: this.index, duration: 0.5, ease: 'orbit' })
   }
 
-  /** Sets the current title behind the horizon, then raises the selected one as it reaches the sun. */
-  private tell(): void {
-    this.story?.kill()
-    this.chartStory?.kill()
-    if (!this.entered) return
-    const index = this.index
-    if (this.motion.matches) {
-      this.fill(index)
-      gsap.set(this.title, { yPercent: 0, y: -this.titleRaise })
-      gsap.set([...this.notes, this.chart], { autoAlpha: 1, x: 0 })
-      return
-    }
-
-    const story = this.story = gsap.timeline()
-    const switching = this.shown >= 0
-    if (switching) {
-      story.to(this.title, { ...TITLE_SET, duration: SET_SECONDS, ease: setEase }, 0)
-      story.to([...this.notes, this.chart], { autoAlpha: 0, duration: 0.2, ease: setEase }, 0)
-    }
-    // The new title starts rising as its marker crosses beneath the sun.
-    const turning = this.turnTween?.isActive() ? this.turnTween.duration() * 0.42 : 0
-    const rise = Math.max(story.duration(), turning)
-    story.add(() => this.fill(index), rise)
-    // The raise is read when the rise starts, after fill() has measured the new chart.
-    story.fromTo(this.title, TITLE_SET, { yPercent: 0, y: () => -this.titleRaise, duration: RISE_SECONDS, ease: riseEase }, rise)
-    // fill() rebuilds the chart, so its stars are animated only once they exist.
-    story.add(() => this.drawChart(), rise + 0.2)
-  }
-
   private drawChart(): void {
     const reveal = this.chart.querySelector<SVGPathElement>('.orbit-chart__reveal')!
     const stars = this.chart.querySelectorAll('.orbit-chart__star')
     const length = reveal.getTotalLength()
-    const chart = this.chartStory = gsap.timeline()
+    const chart = this.chartStory = gsap.timeline({ delay: 0.2 })
+    chart.set(this.chart, { autoAlpha: 1 }, 0)
     chart.fromTo(stars, { scale: 0, transformOrigin: '50% 50%' },
       { scale: 1, duration: 0.5, ease: 'orbit', stagger: 0.09 }, 0)
     chart.fromTo(reveal, { strokeDasharray: length, strokeDashoffset: length },
@@ -397,7 +406,6 @@ export class OrbitIndex {
       const lean = note.dataset.side === 'left' ? 6 : -6
       chart.fromTo(note, { autoAlpha: 0, x: lean }, { autoAlpha: 1, x: 0, duration: 0.6, ease: riseEase }, 0.1 + 0.09 * i)
     })
-    gsap.set(this.chart, { autoAlpha: 1 })
   }
 
   private wheel = (event: WheelEvent): void => {

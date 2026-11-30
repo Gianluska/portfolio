@@ -61,7 +61,7 @@ Cada empresa é um ponto numa curva paralela ao contorno, abaixo da faixa brilha
 
 Navegar é girar o planeta. Roda do mouse ou trackpad, setas, Home/End, clique num vizinho, arraste horizontal e swipe vertical avançam um item por vez, com um pequeno overshoot. A superfície e as correntes giram junto com os rótulos. A inércia do trackpad não pula itens. Nas pontas, a Terra se inclina para o item ausente e volta. Rolar para cima ou fazer swipe para baixo a partir do primeiro item devolve o controle à página e inicia a descida.
 
-O título do item ativo, em Windraw Aesthetic Italic e sem acentos, repousa acima da borda iluminada, onde o pontilhado da estratosfera é mais ralo. Em telas baixas, o título sobe menos para não encostar na constelação. Ao trocar de item, o título atual se põe com uma breve subida antes de afundar, e o novo título nasce com a mesma curva do nascer do sol quando seu ponto passa sob o sol.
+O título do item ativo, em Windraw Aesthetic Italic e sem acentos, repousa acima da borda iluminada, onde o pontilhado da estratosfera é mais ralo. Em telas baixas, o título sobe menos para não encostar na constelação. Na troca, o título acompanha o ponto da empresa: perde opacidade e afunda atrás da borda conforme o ponto se afasta do centro. O próximo faz o movimento inverso, subindo e ganhando opacidade ao se aproximar.
 
 Os detalhes (período, papel, resumo, stack e link) formam uma constelação entre o sol e o título. Cada linha tem uma estrela em cruz, ligada à próxima por um traço pontilhado que se desenha por máscara. Em telas largas, as estrelas ficam penduradas sob o sol e os textos se abrem para fora. Em telas estreitas, as estrelas ficam numa margem e o texto se lê para dentro.
 
