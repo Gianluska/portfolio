@@ -22,8 +22,14 @@ export const sunRadius = (width: number, height: number): number => Math.min(wid
 export const ORBIT_LIMB = 0.80
 const LIMB_AT_LIFTOFF = 0.3465
 
-/** Parabolic bulge of the limb toward the edges of the frame. */
-export const limbCurve = (width: number, height: number): number => Math.min(0.34, 0.12 + width / height * 0.09)
+export const EARTH_BEARING = 0.57
+export const EARTH_CURVE = 0.28
+
+/** Visible width in units of the camera's reference 16:9 frame. Narrow viewports crop that frame. */
+export const earthViewSpan = (width: number, height: number): number => width / ((16 / 9) * height)
+
+/** Parabolic drop at the visible edge, in units of limb depth. */
+export const limbCurve = (span: number): number => EARTH_CURVE * span * span
 
 /** The limb's center line and the depth of its cached raster at a given altitude. */
 export function limbAt(altitude: number, height: number): { rim: number, depth: number } {

@@ -51,7 +51,7 @@ A câmera começa a frear antes do destino, passa ligeiramente do ponto de repou
 
 Em órbita, cada estrela pulsa em seu próprio ritmo, sem mudar de posição. Faixas translúcidas correm em velocidades diferentes ao longo da estratosfera. O movimento horizontal do mouse gira a Terra em até 2° por lado em torno do eixo entre o observador e o centro do planeta. O contorno e o brilho da borda ficam fixos; só a superfície e as faixas deslizam por baixo deles. O sol, as estrelas e o texto não se movem. Ao sair da janela, a Terra volta suavemente ao centro. A órbita usa o mesmo Canvas de dois tons, com rasterização a 30 quadros por segundo.
 
-O pontilhado da superfície acompanha a curva da Terra e perde densidade antes do fim da faixa ou da borda inferior da tela.
+A Terra mantém a perspectiva do quadro de referência 16:9. Telas estreitas recortam as laterais em vez de comprimir a curvatura. O pontilhado da superfície acompanha o contorno e perde densidade antes do fim da faixa ou da borda inferior da tela.
 
 ### Experiências em órbita
 

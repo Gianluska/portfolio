@@ -1,4 +1,4 @@
-import { grain, limbAt, smooth } from './SceneGeometry'
+import { EARTH_BEARING, grain, limbAt, limbCurve, smooth } from './SceneGeometry'
 
 const MAP_SIZE = 256
 const MAP_MASK = MAP_SIZE - 1
@@ -49,7 +49,8 @@ export class EarthSurface {
   private rasterDepth = SURFACE_DEPTH
   private lastTurn = Number.NaN
 
-  resize(width: number, height: number, curvature: number): void {
+  resize(width: number, height: number, span: number): void {
+    const curvature = limbCurve(span)
     const { rim, depth } = limbAt(1, 1)
     const rasterDepth = this.rasterDepth = Math.min(SURFACE_DEPTH + curvature, (1 - rim) / depth)
     const w = this.image.width = Math.max(1, Math.min(Math.ceil(width / 2), 384))
@@ -64,7 +65,9 @@ export class EarthSurface {
       const edge = curvature * u * u
       // Keep the surface parallel to the limb, feathering sooner where it meets the viewport.
       const reach = Math.min(SURFACE_DEPTH, rasterDepth - edge)
-      const bearing = Math.asin(u * 0.57)
+      const cameraX = u * span
+      const bearing = Math.asin(Math.max(-1, Math.min(1, cameraX * EARTH_BEARING)))
+      const vignette = 1 - 0.42 * Math.min(1, cameraX * cameraX)
       for (let y = 0, i = x; y < h; y++, i += w) {
         const distance = (y + 0.5) / h * rasterDepth - edge
         if (distance <= HAZE || distance >= reach) continue
@@ -72,7 +75,7 @@ export class EarthSurface {
         range[i] = GROUND_SCALE * 0.09 / (distance - HAZE + 0.03)
         azimuth[i] = bearing
         const falloff = smooth((reach - distance) / SURFACE_FEATHER)
-        visibility[i] = Math.round(255 * smooth((distance - HAZE) / 0.08) * (1 - 0.42 * u * u) * falloff)
+        visibility[i] = Math.round(255 * smooth((distance - HAZE) / 0.08) * vignette * falloff)
         const p = i * 4
         pixels.data[p] = pixels.data[p + 1] = pixels.data[p + 2] = 255
       }

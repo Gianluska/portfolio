@@ -1,9 +1,7 @@
 import { gsap, riseEase, setEase } from '../lib/ease'
-import { limbAt, limbCurve, smooth, SUN_AT_REST, sunRadius } from './SceneGeometry'
+import { EARTH_BEARING, earthViewSpan, limbAt, limbCurve, smooth, SUN_AT_REST, sunRadius } from './SceneGeometry'
 import type { WorkItem } from '../data/work'
 
-/** EarthSurface maps a column to the bearing asin(u * 0.57); near the center that is linear. */
-const BEARING_PER_SPAN = 0.57
 const TURN_SECONDS = 0.95
 const ENTER_AT = 0.94
 const LEAVE_AT = 0.9
@@ -67,6 +65,7 @@ export class OrbitIndex {
   private width = 0
   private height = 0
   private curve = 0
+  private viewSpan = 1
   /** Pixels the shown title rests above its CSS position, measured with its chart. */
   private titleRaise = 0
   /** The title's rise on arrival from the meadow, separate from its bearing on the planet. */
@@ -142,7 +141,8 @@ export class OrbitIndex {
     if (!width || !height || (width === this.width && height === this.height)) return
     this.width = width
     this.height = height
-    this.curve = limbCurve(width, height)
+    this.viewSpan = earthViewSpan(width, height)
+    this.curve = limbCurve(this.viewSpan)
     this.layoutArc()
     if (this.shown >= 0) {
       this.layoutNotes()
@@ -170,7 +170,7 @@ export class OrbitIndex {
       item.style.opacity = `${fade}`
       this.labels[i].style.opacity = `${smooth((Math.abs(away) - 0.2) / 0.45)}`
     }
-    this.handlers.turn(this.position * gap * BEARING_PER_SPAN)
+    this.handlers.turn(this.position * gap * this.viewSpan * EARTH_BEARING)
 
     // The title stands on the horizon; everything below the glowing rim is hidden by the planet.
     const horizon = rim - depth * HORIZON_INSET
