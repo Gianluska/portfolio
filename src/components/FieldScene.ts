@@ -2,13 +2,14 @@ import { DawnLandscape } from './DawnLandscape'
 import { CanvasPalette } from './CanvasPalette'
 import { WindMeadow } from './WindMeadow'
 import { EarthGlobe } from './EarthGlobe'
+import { TiltInput } from './TiltInput'
 import { cameraTravel, HORIZON, PARALLAX_GAIN, smooth } from './SceneGeometry'
 import { flightEase, overviewRotationEase } from '../lib/ease'
 
 const SUNRISE = 3.04
 const FRAME_TIME = 1000 / 60
 const ORBIT_FRAME_TIME = 1000 / 30
-const CURSOR_CENTER_GAIN = 0.5 / PARALLAX_GAIN
+const STEER_CENTER_GAIN = 0.5 / PARALLAX_GAIN
 const ASCENT_SECONDS = 3.5
 const DESCENT_SECONDS = 2.4
 const TO_ABOUT_SECONDS = 3.6
@@ -30,6 +31,7 @@ export class FieldScene {
   private readonly palette: CanvasPalette
   private readonly globe: EarthGlobe
   private readonly sky: DawnLandscape
+  private readonly tilt: TiltInput
   private readonly meadow = new WindMeadow()
   private readonly motion = matchMedia('(prefers-reduced-motion: reduce)')
   private readonly observer = new ResizeObserver(() => this.resize())
@@ -47,7 +49,7 @@ export class FieldScene {
   private previousFrame: number | null = null
   private nextPaint = 0
   private camera = 0
-  private pointerSteer = 0
+  private mousePosition: number | null = null
   private earthSteer = 0
   private destination = 0
   private altitude = 0
@@ -76,16 +78,18 @@ export class FieldScene {
     private readonly onHeroReady: () => void,
     private readonly onView: (altitude: number, settled: boolean, launch: number, overview: number) => void,
     globeAnchor: HTMLElement,
+    tiltButton: HTMLButtonElement,
   ) {
     this.palette = new CanvasPalette(canvas)
     this.globe = new EarthGlobe(globeAnchor, () => {
       if (this.started && this.altitude === 1 && this.motion.matches) this.draw()
     })
     this.sky = new DawnLandscape(this.globe)
+    this.tilt = new TiltInput(tiltButton)
     this.motion.addEventListener('change', this.motionChange)
     document.addEventListener('visibilitychange', this.visibilityChange)
     window.addEventListener('pointermove', this.pointerMove, { passive: true })
-    window.addEventListener('blur', this.pointerLeave)
+    window.addEventListener('blur', this.clearMouse)
     document.documentElement.addEventListener('pointerleave', this.pointerLeave)
   }
 
@@ -96,6 +100,7 @@ export class FieldScene {
     if (this.motion.matches) this.skipFlight()
     this.resize()
     this.observer.observe(this.canvas)
+    this.syncTilt()
     this.resume()
   }
 
@@ -234,10 +239,10 @@ export class FieldScene {
     const camera = still ? 0 : this.camera
     const groundOffset = altitude * this.height * GROUND_TRAVEL
     const time = still ? 0 : this.clock
-    const pointerTurn = still ? 0 : this.earthSteer * MAX_EARTH_TURN
+    const steerTurn = still ? 0 : this.earthSteer * MAX_EARTH_TURN
     this.paintedTurn = this.orbitTurn
     const elevation = this.sky.draw(ctx, rise, time, camera, altitude, groundOffset,
-      this.launchGlow, this.launchProgress, this.orbitTurn, this.overview, this.overviewRotation, pointerTurn)
+      this.launchGlow, this.launchProgress, this.orbitTurn, this.overview, this.overviewRotation, steerTurn)
     if (groundOffset + this.height * (HORIZON - 0.1) < this.height) {
       if (!grounded) {
         ctx.save()
@@ -294,13 +299,16 @@ export class FieldScene {
         const rotation = this.overviewTarget === 1 ? overviewRotationEase(phase) : smooth(phase)
         this.overviewRotation = this.rotationOrigin + (this.overviewTarget - this.rotationOrigin) * rotation
       }
+      const position = this.mousePosition ?? this.tilt.position
+      // Keep small motions near center calmer than the sweep toward the edges.
+      const steer = position * (STEER_CENTER_GAIN + (1 - STEER_CENTER_GAIN) * position * position)
       if (landed && this.altitude === 0) {
-        const target = this.pointerSteer * cameraTravel(this.width) * 0.5
+        const target = steer * cameraTravel(this.width) * 0.5
         const gap = target - this.camera
         this.camera = Math.abs(gap) < 0.03 ? target : this.camera + gap * -Math.expm1(-dt / 0.17)
       }
-      // The horizon and the 3D globe share the same eased pointer steering.
-      const earthTarget = landed && this.altitude === 1 ? this.pointerSteer : 0
+      // The horizon and the 3D globe share the same eased steering.
+      const earthTarget = landed && this.altitude === 1 ? steer : 0
       const earthGap = earthTarget - this.earthSteer
       this.earthSteer = Math.abs(earthGap) < 0.001
         ? earthTarget : this.earthSteer + earthGap * -Math.expm1(-dt / 0.24)
@@ -333,16 +341,23 @@ export class FieldScene {
 
   private pointerMove = (event: PointerEvent): void => {
     if (!this.started || this.motion.matches || event.pointerType !== 'mouse') return
-    const position = Math.max(-1, Math.min(1, (event.clientX / this.width) * 2 - 1))
-    // Keep small motions near center calmer than the sweep toward the edges.
-    this.pointerSteer = position * (CURSOR_CENTER_GAIN + (1 - CURSOR_CENTER_GAIN) * position * position)
+    this.mousePosition = Math.max(-1, Math.min(1, (event.clientX / this.width) * 2 - 1))
   }
 
-  private pointerLeave = (): void => { this.pointerSteer = 0 }
+  private clearMouse = (): void => { this.mousePosition = null }
+
+  private pointerLeave = (event: PointerEvent): void => {
+    if (event.pointerType === 'mouse') this.clearMouse()
+  }
+
+  private syncTilt(): void {
+    this.tilt.setActive(this.started && !this.motion.matches && !document.hidden)
+  }
 
   private visibilityChange = (): void => {
+    this.syncTilt()
     if (document.hidden) {
-      this.pointerLeave()
+      this.clearMouse()
       this.stop()
     } else if (this.started && this.motion.matches) this.draw()
     else this.resume()
@@ -350,8 +365,10 @@ export class FieldScene {
 
   private motionChange = (): void => {
     if (!this.started) return
+    this.syncTilt()
     this.stop()
-    this.camera = this.pointerSteer = this.earthSteer = 0
+    this.clearMouse()
+    this.camera = this.earthSteer = 0
     this.clock = Math.max(SUNRISE, this.clock)
     if (this.motion.matches) {
       this.skipFlight()
@@ -366,10 +383,11 @@ export class FieldScene {
     this.stop()
     this.observer.disconnect()
     this.globe.destroy()
+    this.tilt.destroy()
     this.motion.removeEventListener('change', this.motionChange)
     document.removeEventListener('visibilitychange', this.visibilityChange)
     window.removeEventListener('pointermove', this.pointerMove)
-    window.removeEventListener('blur', this.pointerLeave)
+    window.removeEventListener('blur', this.clearMouse)
     document.documentElement.removeEventListener('pointerleave', this.pointerLeave)
     this.setState('waiting')
   }

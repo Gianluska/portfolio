@@ -17,6 +17,7 @@ interface DirectorRefs {
   meadow: HTMLElement
   space: HTMLElement
   about: HTMLElement
+  tiltButton: HTMLButtonElement
 }
 
 /** Runs the ASCII intro and connects page navigation to the scene. */
@@ -41,6 +42,7 @@ export class Director {
         this.orbit.paint(altitude, settled && overview === 0)
       },
       refs.about.querySelector<HTMLElement>('.earth-anchor')!,
+      refs.tiltButton,
     )
     this.navigation = new SceneScroll(
       refs.meadow,

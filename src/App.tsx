@@ -12,8 +12,8 @@ const noteFields = [
   ['period', 'Period'], ['role', 'Role'], ['summary', 'Summary'], ['stack', 'Stack'], ['link', 'Link'],
 ] as const
 
-const sceneAction = 'scene-button pointer-events-auto flex min-h-11 w-fit cursor-pointer items-center gap-2 border-0 bg-transparent px-3 font-mono text-xs text-scene-ink focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-scene-ink'
-const sceneButton = `${sceneAction} absolute inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] mx-auto`
+const sceneAction = 'scene-button pointer-events-auto flex min-h-11 w-fit cursor-pointer items-center gap-2 border-0 px-3 font-mono text-xs text-scene-ink focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-scene-ink'
+const sceneButton = `${sceneAction} absolute inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] mx-auto bg-transparent`
 
 function ScrollArrow({ up = false }: { up?: boolean }) {
   return (
@@ -38,6 +38,7 @@ export default function App() {
         meadow: $('.meadow-view'),
         space: $('.space-view'),
         about: $('.about-view'),
+        tiltButton: el.querySelector<HTMLButtonElement>('.tilt-button')!,
       },
     )
     director.run()
@@ -145,16 +146,22 @@ export default function App() {
           </article>
           <p className="orbit-status sr-only" aria-live="polite" />
           <nav aria-label="Scene navigation" className="absolute inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] flex justify-center gap-4">
-            <button type="button" className={`${sceneAction} back-to-meadow`}>
+            <button type="button" className={`${sceneAction} back-to-meadow bg-transparent`}>
               Back to the meadow <ScrollArrow up />
             </button>
-            <button type="button" className={`${sceneAction} to-about`}>
+            <button type="button" className={`${sceneAction} to-about bg-transparent`}>
               About me <ScrollArrow />
             </button>
           </nav>
         </section>
         <AboutSection />
       </main>
+      <button type="button" className={`${sceneAction} tilt-button fixed top-[max(8px,env(safe-area-inset-top))] right-[max(8px,env(safe-area-inset-right))] z-4 bg-scene ring-1 ring-scene-ink/35 ring-inset [&[hidden]]:hidden`} hidden>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true">
+          <rect x="3.5" y="1.5" width="5" height="9" rx="1" transform="rotate(25 6 6)" />
+        </svg>
+        Enable tilt
+      </button>
     </div>
   )
 }
