@@ -5,7 +5,7 @@ Escopo: abertura ASCII, amanhecer 1-bit no campo, subida pelas camadas da atmosf
 ## Sequência
 
 1. Aguardar a fonte monoespaçada local para evitar mudança de métrica.
-2. Sortear e executar uma única vez um dos 37 efeitos do tte.js, por 1 a 2,75 s, até a logo oficial.
+2. Sortear e executar uma única vez um dos 23 efeitos aprovados do tte.js, por 1 a 2,75 s, até a logo oficial.
 3. Manter a logo completa por 0,25 s antes da transição.
 4. Apagar o loader e destruir seu Canvas temporário.
 5. Mostrar o campo escuro após a abertura. Fazer o sol subir pelo horizonte e iluminar o céu e o solo antes de revelar o hero.

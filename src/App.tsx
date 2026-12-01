@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Director } from './director'
-import { glyphs } from './data/glyphs'
+import { introLogo } from './lib/intro'
+import { heroRoles } from './data/hero-roles'
 import { work } from './data/work'
 import AboutSection from './components/AboutSection'
 import ContactSection from './components/ContactSection'
@@ -55,9 +56,8 @@ export default function App() {
   return (
     <div ref={root}>
 
-      <div className="loader group/loader fixed inset-0 z-1 grid place-items-center bg-scene [&[hidden]]:hidden" aria-hidden="true">
-        <pre className="loader__logo invisible m-0 font-ascii text-[clamp(9px,1.5vw,24px)]/[1.1] font-normal whitespace-pre text-scene-ink
-          [font-kerning:none] [font-variant-ligatures:none] select-none group-[.is-on]/loader:visible">{glyphs.official.join('\n')}</pre>
+      <div className="loader group/loader fixed inset-0 z-1 grid place-items-center bg-scene [&[hidden]]:hidden" data-intro-palette aria-hidden="true">
+        <pre className="loader__logo intro-logo invisible group-[.is-on]/loader:visible">{introLogo}</pre>
       </div>
 
       <canvas className="field pointer-events-none fixed inset-0 z-0 block size-full data-[state=waiting]:invisible" data-state="waiting" aria-hidden="true" />
@@ -92,10 +92,10 @@ export default function App() {
                 </span>
               </h1>
               <p className="m-0 mt-[clamp(8px,0.8vw,12px)]">
-                <span className="sr-only">Creative Technologist, Frontend Specialist, Product Engineer.</span>
+                <span className="sr-only">{heroRoles.join(', ')}.</span>
                 <span className="hero__role inline-grid place-items-center text-center font-mono text-[clamp(16px,min(5.7vw,4svh),32px)]/[1.35] text-scene-muted">
                   <span className={`${heroLine} [grid-area:1/1]`}>
-                    <span className="hero__text text-clearance block" data-hero-role aria-hidden="true">Creative Technologist</span>
+                    <span className="hero__text text-clearance block" data-hero-role aria-hidden="true">{heroRoles[0]}</span>
                     <span className={`${heroSkeleton} text-[10px]`} aria-hidden="true" hidden />
                   </span>
                 </span>

@@ -7,6 +7,8 @@ declare module 'tte.js' {
   }
 
   export interface TextEffectOptions {
+    text?: string
+    fontFamily?: string
     effect: string
     duration: number
     colors: string[]
@@ -18,5 +20,4 @@ declare module 'tte.js' {
   }
 
   export function createTextEffect(target: HTMLElement, options: TextEffectOptions): TextEffect
-  export function effectNames(): string[]
 }

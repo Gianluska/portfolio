@@ -53,8 +53,27 @@
 
 @layer components {
   .field { image-rendering: pixelated; }
-  .loader canvas { filter: url(#intro-palette); }
+  [data-intro-palette] { overflow: clip; }
+  [data-intro-palette] canvas { filter: url(#intro-palette); }
   .intro-ink { flood-color: rgb(var(--scene-ink-rgb)); }
+
+  .intro-effect {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+
+  .intro-logo {
+    margin: 0;
+    color: rgb(var(--scene-ink-rgb));
+    font: 400 clamp(9px, 1.5vw, 24px)/1.1 var(--font-ascii);
+    font-kerning: none;
+    font-variant-ligatures: none;
+    white-space: pre;
+    user-select: none;
+  }
 
   .hero, .orbit-title, .orbit-note, .orbit-item, .scene-button {
     text-shadow: 0 1px rgb(var(--scene-rgb)), 0 0 3px rgb(var(--scene-rgb));

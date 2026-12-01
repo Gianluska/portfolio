@@ -1,6 +1,6 @@
 import { animateSkeleton, asciiSkeletonHTML, SKELETON_CSS } from 'ascii-reveal/core'
+import { heroRoles } from '../data/hero-roles'
 
-const ROLES = ['Creative Technologist', 'Frontend Specialist', 'Product Engineer'] as const
 const HOLD = 3200
 const LOADING = 900
 const ENTRANCE_STAGGER = 50
@@ -53,7 +53,7 @@ export class AsciiHero {
     this.hover.addEventListener('change', this.nicknameLeave)
     this.roleSizer.className = 'invisible grid whitespace-nowrap [grid-area:1/1] *:[grid-area:1/1]'
     this.roleSizer.setAttribute('aria-hidden', 'true')
-    for (const label of ROLES) {
+    for (const label of heroRoles) {
       const option = document.createElement('span')
       option.textContent = label
       this.roleSizer.append(option)
@@ -197,8 +197,8 @@ export class AsciiHero {
       this.showSkeleton(this.role.querySelector<HTMLElement>('.hero__line')!, 17 + this.index, false)
       await this.waitForSweep()
       if (epoch !== this.epoch || this.destroyed) return
-      this.index = (this.index + 1) % ROLES.length
-      this.text.textContent = ROLES[this.index]
+      this.index = (this.index + 1) % heroRoles.length
+      this.text.textContent = heroRoles[this.index]
       for (const line of this.waveLines) {
         this.sweep(line.querySelector<HTMLElement>('.hero__skeleton')!, 'inset(0)', 'inset(0 0 0 100%)')
         this.sweep(line.querySelector<HTMLElement>('.hero__text')!, 'inset(0 100% 0 0)', 'inset(0)')
@@ -315,7 +315,7 @@ export class AsciiHero {
     this.finishLoading = null
     this.clearSkeletons()
     this.busy = false
-    this.text.textContent = ROLES[this.index]
+    this.text.textContent = heroRoles[this.index]
   }
 
   private motionChange = (): void => {

@@ -1,12 +1,14 @@
 import { gsap } from './lib/ease'
-import { createTextEffect, effectNames, type TextEffect } from 'tte.js'
+import type { TextEffect } from 'tte.js'
 import { env, wait } from './lib/env'
+import { createIntroEffect, INTRO_HOLD_MS, waitForIntroFont } from './lib/intro'
 import { FieldScene } from './components/FieldScene'
 import { AsciiHero } from './components/AsciiHero'
 import { SceneScroll } from './components/SceneScroll'
 import { OrbitIndex } from './components/OrbitIndex'
 import { PortraitTrail } from './components/PortraitTrail'
 import type { HeatTitle } from './components/HeatTitle'
+import { approvedIntroEffects } from './data/intro-effects'
 import { work } from './data/work'
 
 type Phase = 'boot' | 'animating' | 'reveal' | 'idle'
@@ -107,7 +109,7 @@ export class Director {
   }
 
   async run(): Promise<void> {
-    await Promise.race([document.fonts.load('400 16px "Geist Mono"'), wait(900)])
+    await waitForIntroFont()
     if (this.destroyed) return
     if (env.skipIntro) return this.showField()
 
@@ -115,23 +117,15 @@ export class Director {
       this.refs.loader.classList.add('is-on')
       await wait(1400)
     } else {
-      const effects = effectNames()
-      this.intro = createTextEffect(this.refs.loaderLogo, {
-        effect: effects[Math.floor(Math.random() * effects.length)],
-        // Keep the animation plus the final 250 ms hold within a 3 s cycle.
-        duration: 1000 + Math.floor(Math.random() * 1751),
-        colors: ['#a3a3a3', '#ffffff'],
-        fontScale: 1 / 1.1,
-        fps: 60,
-        loop: false,
-        autoplay: false,
-        respectReducedMotion: true,
-      })
+      const effect = approvedIntroEffects[Math.floor(Math.random() * approvedIntroEffects.length)]
+      // Keep the animation plus the final hold within a 3 s cycle.
+      const duration = 1000 + Math.floor(Math.random() * 1751)
+      this.intro = createIntroEffect(this.refs.loaderLogo, effect, duration)
       this.setPhase('animating')
       this.refs.loader.classList.add('is-on')
       await this.intro.play()
       if (this.destroyed) return
-      await wait(250)
+      await wait(INTRO_HOLD_MS)
     }
     if (this.destroyed) return
     this.reveal()
