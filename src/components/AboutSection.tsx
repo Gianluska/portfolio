@@ -37,12 +37,16 @@ export default function AboutSection() {
               I’m Gianlucca Claudino, a senior product engineer from Brazil. At GLS.AI, I build software for operations teams.
             </p>
             <p>
-              I’m at home in React, TypeScript and Ruby on Rails. I’ve worked on design systems and developer tooling. Outside work, I play games and{' '}
-              <a href="https://lab.gianlucca.dev">build 3D experiences for the web</a>.
+              I’m at home in React, TypeScript and Ruby on Rails. I’ve worked on design systems and developer tooling. Outside work, I play games and build{' '}
+              <a className="scene-link" href="https://lab.gianlucca.dev" target="_blank" rel="noopener">
+                3D experiences{'\u00a0'}<span className="scene-link__arrow" aria-hidden="true">↗</span>
+              </a> for the web.
             </p>
-            <a className="about-contact" href="https://www.linkedin.com/in/gianluccaclaudino/">
-              Get in touch on LinkedIn
-            </a>
+            <p className="about-contact">
+              <a className="scene-link" href="https://www.linkedin.com/in/gianluccaclaudino/" target="_blank" rel="noopener">
+                Get in touch on LinkedIn{'\u00a0'}<span className="scene-link__arrow" aria-hidden="true">↗</span>
+              </a>
+            </p>
           </div>
           <figure className="about-portrait">
             <figcaption className="about-portrait__caption" data-scene-clearing>About me</figcaption>

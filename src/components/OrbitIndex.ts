@@ -308,12 +308,12 @@ export class OrbitIndex {
     summary.textContent = item.summary
     stack.textContent = item.stack.join(' · ')
     this.link.href = item.link.href
-    this.link.textContent = `${item.link.label} `
+    // A no-break space keeps ↗ on the same line as the last word.
     const arrow = document.createElement('span')
-    arrow.className = 'orbit-site__arrow'
+    arrow.className = 'scene-link__arrow'
     arrow.setAttribute('aria-hidden', 'true')
     arrow.textContent = '↗'
-    this.link.append(arrow)
+    this.link.replaceChildren(`${item.link.label}\u00a0`, arrow)
     this.layoutNotes()
     if (this.motion.matches) {
       gsap.set([...this.notes, this.chart], { autoAlpha: 1, x: 0 })

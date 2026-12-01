@@ -131,7 +131,7 @@ export default function App() {
                         ? 'm-0 font-mono text-[clamp(16.9px,1.3vw,19.5px)]/[1.4] tracking-[0.08em] text-scene-ink uppercase'
                         : 'm-0 font-mono text-[clamp(15.6px,1.17vw,16.9px)]/[1.4] tracking-[0.08em] text-scene-soft uppercase'}>
                       {key === 'link'
-                        ? <a className="orbit-site pointer-events-auto text-scene-ink focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-scene-ink" href="#" target="_blank" rel="noopener" />
+                        ? <a className="scene-link pointer-events-auto text-scene-ink" href="#" target="_blank" rel="noopener" />
                         : null}
                     </dd>
                   </div>

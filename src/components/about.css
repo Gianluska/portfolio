@@ -40,7 +40,6 @@
   cursor: pointer;
 }
 
-.about-profile a:focus-visible,
 .about-return:focus-visible {
   outline: 1px solid currentColor;
   outline-offset: 4px;
@@ -50,10 +49,6 @@
   .about-return:hover {
     text-decoration: underline;
     text-underline-offset: 0.24em;
-  }
-
-  .about-profile a:hover {
-    border-block-end-style: dashed;
   }
 }
 
@@ -157,16 +152,7 @@
   margin-block-start: 0.85em;
 }
 
-.about-profile a {
-  color: inherit;
-  /* Keep the underline outside the glyph contour, including across wrapped lines. */
-  border-block-end: 1px solid currentColor;
-  padding-block-end: 0.15em;
-  text-decoration: none;
-}
-
 .about-profile .about-contact {
-  display: inline-block;
   margin-block-start: 1.5em;
   font-size: 0.9375rem;
 }

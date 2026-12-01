@@ -62,67 +62,66 @@
 
   .scene-button { -webkit-tap-highlight-color: rgb(var(--scene-ink-rgb) / 0.16); }
 
-  .orbit-site {
+  /*
+   * The site's one link treatment, first made for the company sites: a solid underline that a
+   * dashed one sweeps over on hover or keyboard focus, and ↗ for pages that open in a new tab.
+   * Both lines are borders on boxes with identical geometry, so the browser snaps them to the same
+   * pixel row; 1px backgrounds vanish on some GPUs at fractional positions.
+   */
+  .scene-link {
+    --sweep-from: inset(0 100% 0 0);
+    --sweep-to: inset(0 0 0 100%);
     position: relative;
     display: inline-block;
+    color: inherit;
     text-decoration: none;
   }
 
-  .orbit-site::before,
-  .orbit-site::after {
+  /* In orbit the sweep starts nearest the star, whichever side the note hangs from. */
+  [data-side="left"] .scene-link {
+    --sweep-from: inset(0 0 0 100%);
+    --sweep-to: inset(0 100% 0 0);
+  }
+
+  .scene-link::before,
+  .scene-link::after {
     content: '';
     position: absolute;
     inset-inline: 0;
     bottom: 1px;
-    height: 1px;
+    border-block-end: 1px solid currentColor;
     pointer-events: none;
   }
 
-  .orbit-site::before { background: currentColor; }
-  .orbit-site::after {
-    background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px);
-    visibility: hidden;
+  /* inset(0) rather than none, so the solid line can animate toward --sweep-to. */
+  .scene-link::before {
+    clip-path: inset(0);
   }
 
-  .orbit-site__arrow { display: inline-block; }
+  .scene-link::after {
+    border-block-end-style: dashed;
+    clip-path: var(--sweep-from);
+  }
 
-  .orbit-site:focus-visible::before { visibility: hidden; }
-  .orbit-site:focus-visible::after { visibility: visible; }
+  .scene-link:focus-visible {
+    outline: 1px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  .scene-link:focus-visible::before { clip-path: var(--sweep-to); }
+  .scene-link:focus-visible::after { clip-path: inset(0); }
+
+  .scene-link__arrow { display: inline-block; }
 
   @media (hover: hover) and (pointer: fine) {
-    .orbit-site:hover::before { visibility: hidden; }
-    .orbit-site:hover::after { visibility: visible; }
+    .scene-link:hover::before { clip-path: var(--sweep-to); }
+    .scene-link:hover::after { clip-path: inset(0); }
 
     @media (prefers-reduced-motion: no-preference) {
-      /* Complementary clips replace the underline in place, starting nearest the star. */
-      .orbit-site {
-        --signal-start: inset(0 100% 0 0);
-        --signal-end: inset(0 0 0 100%);
-      }
-
-      [data-side="left"] .orbit-site {
-        --signal-start: inset(0 0 0 100%);
-        --signal-end: inset(0 100% 0 0);
-      }
-
-      .orbit-site:not(:focus-visible)::before,
-      .orbit-site:not(:focus-visible)::after {
-        visibility: visible;
-        transition: clip-path 240ms var(--ease-scene);
-      }
-
-      .orbit-site:not(:focus-visible)::before { clip-path: inset(0); }
-      .orbit-site:not(:focus-visible)::after { clip-path: var(--signal-start); }
-      .orbit-site:hover:not(:focus-visible)::before { clip-path: var(--signal-end); }
-      .orbit-site:hover:not(:focus-visible)::after { clip-path: inset(0); }
-      .orbit-site__arrow { transition: transform 180ms var(--ease-scene); }
-      .orbit-site:hover .orbit-site__arrow { transform: translate(2px, -2px); }
+      .scene-link::before, .scene-link::after { transition: clip-path 240ms var(--ease-scene); }
+      .scene-link__arrow { transition: transform 180ms var(--ease-scene); }
+      .scene-link:hover .scene-link__arrow { transform: translate(2px, -2px); }
     }
-  }
-
-  @media (forced-colors: active) {
-    .orbit-site { text-decoration: underline; }
-    .orbit-site::before, .orbit-site::after { display: none; }
   }
 
   /* Paint a tight contour under each glyph without masking the scene between lines. */
