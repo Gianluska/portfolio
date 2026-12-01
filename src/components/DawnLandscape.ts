@@ -1,6 +1,7 @@
 import { cameraTravel, grain, HORIZON, smooth, SUN_AT_REST, SUN_DEPTH, sunRadius } from './SceneGeometry'
 import { ValleyBackdrop } from './ValleyBackdrop'
 import { UpperAtmosphere } from './UpperAtmosphere'
+import type { EarthGlobe } from './EarthGlobe'
 
 function noise(x: number, y: number, period: number): number {
   const ix = Math.floor(x), iy = Math.floor(y)
@@ -22,6 +23,8 @@ interface CloudLayer {
 }
 
 type CloudShape = 'dawn' | 'veil' | 'cumulus' | 'cirrus'
+
+const VEIL_RIDGE = 0.44
 
 function bakeFlightClouds(shape: 'cumulus' | 'cirrus', pixels: ImageData, tile: number, period: number): void {
   const { data, width, height } = pixels
@@ -116,7 +119,7 @@ function bakeDawnClouds(pixels: ImageData, tile: number, period: number, h: numb
       data[i] = data[i + 1] = data[i + 2] = 255
       if (high) {
         // Two uneven filaments at solar height, with gaps along the wind.
-        const ridge = 0.44 + 0.15 * (noise(x + 0.6, 63, period) - 0.5)
+        const ridge = VEIL_RIDGE + 0.15 * (noise(x + 0.6, 63, period) - 0.5)
         const ribbon = smooth(1 - Math.abs(y - ridge) / 0.105)
         const thread = smooth(1 - Math.abs(y - ridge + 0.087) / 0.053)
         const cover = smooth((noise(x, 53, period) - 0.16) / 0.68)
@@ -152,7 +155,7 @@ export class DawnLandscape {
   private readonly cirrus: CloudLayer = {
     texture: document.createElement('canvas'), speed: -0.004, rate: 0, view: 1, tile: 1, lead: 0,
   }
-  private readonly atmosphere = new UpperAtmosphere()
+  private readonly atmosphere: UpperAtmosphere
   private readonly valley = new ValleyBackdrop()
   private readonly glow = document.createElement('canvas')
   private readonly solarWave = document.createElement('canvas')
@@ -161,7 +164,8 @@ export class DawnLandscape {
   private h = 1
   private sunRadius = 1
 
-  constructor() {
+  constructor(globe: EarthGlobe) {
+    this.atmosphere = new UpperAtmosphere(globe)
     this.glow.width = this.glow.height = 96
     const ctx = this.glow.getContext('2d')!
     const halo = ctx.createRadialGradient(48, 48, 0, 48, 48, 48)
@@ -227,25 +231,29 @@ export class DawnLandscape {
 
   draw(
     ctx: CanvasRenderingContext2D, rise: number, time: number, camera: number, altitude: number,
-    groundOffset: number, launchGlow: number, launchProgress: number, earthTurn: number,
+    groundOffset: number, launchGlow: number, launchProgress: number, orbitTurn: number,
+    overview: number, overviewRotation: number, pointerTurn: number,
   ): number {
     const { w, h, sunRadius: radius } = this
     const horizon = Math.round(HORIZON * ctx.canvas.height) * h / ctx.canvas.height
     const start = horizon + radius + h * 0.059
-    const end = h * SUN_AT_REST
-    const y = start + (end - start) * rise
+    const restY = h * SUN_AT_REST
+    const y = start + (restY - start) * rise
     const x = w * 0.5 - camera * SUN_DEPTH
     // Zero until the upper rim reaches the horizon. The first glow leads it by a few pixels.
-    const elevation = (horizon - y + radius) / (horizon - end + radius)
+    const elevation = (horizon - y + radius) / (horizon - restY + radius)
     const spill = smooth((elevation + 0.035) / 0.38)
     const skyLight = smooth(elevation / 0.86) * (1 - smooth((altitude - 0.12) / 0.40))
     ctx.fillStyle = '#000'
     ctx.fillRect(0, 0, w, h)
     if (spill === 0) return elevation
-    this.atmosphere.draw(ctx, altitude, time, earthTurn)
+    this.atmosphere.draw(ctx, altitude, time, orbitTurn, overview, overviewRotation, pointerTurn)
+    const sunOpacity = 1 - smooth(overview / 0.46)
+    if (sunOpacity === 0) return elevation
 
     const veil = this.clouds[1]
-    const veilTop = h * altitude * 2.8
+    const veilHeight = 6 * radius
+    const veilTop = restY - VEIL_RIDGE * veilHeight
     const veilOffset = skyLight > 0 ? cloudOffset(veil, time, camera * 0.38, w) : 0
     if (skyLight > 0) {
       ctx.globalAlpha = skyLight
@@ -255,7 +263,7 @@ export class DawnLandscape {
       const offset = cloudOffset(clouds, time, camera * 0.17, w)
       drawCloud(ctx, clouds, offset, w, h * altitude * 2.35, horizon)
       ctx.globalAlpha = skyLight * 0.32
-      drawCloud(ctx, veil, veilOffset, w, veilTop, horizon)
+      drawCloud(ctx, veil, veilOffset, w, veilTop, veilHeight)
     }
     if (altitude > 0 && altitude < 0.73) {
       ctx.globalCompositeOperation = 'source-over'
@@ -271,7 +279,7 @@ export class DawnLandscape {
     const haloY = Math.min(h * 0.31, radius * (1.4 + 2 * spill)) * expansion
     // The dither around the disc breathes without changing the size of the sun.
     const breath = 0.033 * Math.sin(time * 0.66) + 0.009 * Math.sin(time * 1.07)
-    ctx.globalAlpha = spill * ((0.74 + breath) * (1 - thinAir) + 0.13 * thinAir)
+    ctx.globalAlpha = sunOpacity * spill * ((0.74 + breath) * (1 - thinAir) + 0.13 * thinAir)
     ctx.globalCompositeOperation = 'screen'
     ctx.drawImage(this.glow, x - haloX, y - haloY, haloX * 2, haloY * 2)
     if (launchGlow > 0) {
@@ -284,19 +292,21 @@ export class DawnLandscape {
     ctx.globalAlpha = 1
 
     if (elevation > 0) {
+      ctx.globalAlpha = sunOpacity
       ctx.fillStyle = '#fff'
       ctx.beginPath()
       ctx.arc(x, y, radius, 0, Math.PI * 2)
       ctx.fill()
       // The same veil gains a soft shadow only where it overlaps the lit disc.
-      if (skyLight > 0 && y + radius > veilTop - horizon * veil.lead && y - radius < veilTop + horizon) {
+      if (skyLight > 0 && y - radius < veilTop + veilHeight && y + radius > veilTop - veilHeight * veil.lead) {
         ctx.save()
         ctx.clip()
         ctx.globalCompositeOperation = 'difference'
         ctx.globalAlpha = skyLight * 0.75
-        drawCloud(ctx, veil, veilOffset, w, veilTop, horizon)
+        drawCloud(ctx, veil, veilOffset, w, veilTop, veilHeight)
         ctx.restore()
       }
+      ctx.globalAlpha = 1
     }
     if (time > 0 && skyLight > 0.6) this.drawBirds(ctx, time, skyLight, camera, groundOffset * 0.84)
     const ground = horizon + groundOffset

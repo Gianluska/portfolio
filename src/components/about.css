@@ -1,0 +1,246 @@
+.about-view {
+  --earth-radius: max(61vw, 97dvh);
+  --earth-bottom: max(94dvh, calc(var(--earth-radius) * 0.64 + 36px));
+  --about-edge: max(var(--spacing-page), env(safe-area-inset-left), env(safe-area-inset-right));
+  --about-bottom: max(42px, env(safe-area-inset-bottom));
+
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--scene-ink-rgb) / 0.5) transparent;
+  color: rgb(var(--scene-ink-rgb));
+  font-family: var(--font-mono);
+  opacity: 0;
+  pointer-events: none;
+  outline: none;
+}
+
+.about-view:not([inert]) {
+  pointer-events: auto;
+}
+
+.about-return {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: max(12px, env(safe-area-inset-top));
+  inset-inline-start: var(--about-edge);
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.about-profile a:focus-visible,
+.about-return:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-return:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.24em;
+  }
+
+  .about-profile a:hover {
+    text-decoration-style: dashed;
+  }
+}
+
+.about-layout {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-items: center;
+  min-block-size: 100dvh;
+  padding-block: max(100px, calc(env(safe-area-inset-top) + 64px)) var(--about-bottom);
+}
+
+/* The canvas measures the sphere before clipping; the oversized anchor never expands the scroll area. */
+.about-backdrop {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.earth-anchor {
+  position: absolute;
+  inset-block-start: calc(var(--earth-bottom) - 2 * var(--earth-radius));
+  inset-inline-end: calc(1vw - var(--earth-radius));
+  inline-size: calc(2 * var(--earth-radius));
+  aspect-ratio: 1;
+  margin: 0;
+  pointer-events: none;
+}
+
+.earth-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 380ms var(--ease-scene);
+}
+
+.about-view[data-pin-visible] .earth-pin:not([hidden]) {
+  visibility: visible;
+  opacity: 1;
+}
+
+.earth-pin svg {
+  position: absolute;
+  inset-block-end: -8px;
+  inset-inline-end: -8px;
+}
+
+.earth-pin__underlay {
+  stroke: rgb(var(--scene-rgb));
+}
+
+.earth-pin__marker {
+  fill: rgb(var(--scene-rgb));
+}
+
+.earth-pin__label {
+  position: absolute;
+  inset-block-start: -19px;
+  inset-inline-end: 26px;
+  translate: 0 -50%;
+  padding: 3px 4px 2px;
+  background-color: rgb(var(--scene-rgb));
+  font-size: 0.75rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.about-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(32px, 4vw, 68px);
+  inline-size: min(53%, 68rem);
+  margin-inline-start: max(8.75vw, var(--about-edge));
+  font-size: clamp(1.0625rem, 1.35vw, 1.25rem);
+  line-height: 1.5;
+  text-shadow: 0 1px rgb(var(--scene-rgb)), 0 0 4px rgb(var(--scene-rgb));
+}
+
+.about-profile h2 {
+  margin: 0 0 0.36em;
+  font: 400 clamp(3rem, 5.1vw, 5rem)/1.1 var(--font-title);
+  font-synthesis: none;
+}
+
+.about-profile p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.about-profile p + p {
+  margin-block-start: 0.85em;
+}
+
+.about-profile a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.about-profile .about-contact {
+  display: inline-block;
+  margin-block-start: 1.5em;
+  font-size: 0.9375rem;
+}
+
+.about-portrait {
+  margin: clamp(42px, 4.2vw, 60px) 0 0;
+}
+
+.about-portrait__caption {
+  margin-block-end: 0.65rem;
+  color: rgb(var(--scene-ink-rgb) / 0.78);
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.about-portrait__media {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.about-portrait__media img {
+  grid-area: 1 / 1;
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
+}
+
+.about-portrait__dither {
+  image-rendering: pixelated;
+}
+
+.about-portrait__original {
+  opacity: 0;
+}
+
+.about-portrait__original[data-loaded] {
+  opacity: var(--portrait-color, 0);
+}
+
+@media (max-width: 62rem) {
+  .about-layout {
+    padding-inline: var(--about-edge);
+  }
+
+  .about-profile {
+    justify-self: center;
+    inline-size: min(100%, 46rem);
+    margin-inline-start: 0;
+  }
+}
+
+@media (max-width: 42rem) {
+  .about-view {
+    --earth-radius: max(62vw, 39dvh);
+    --earth-bottom: max(42dvh, calc(var(--earth-radius) * 0.64 + 25px));
+  }
+
+  .about-layout {
+    align-content: start;
+    padding-block-start: max(25dvh, calc(env(safe-area-inset-top) + 120px));
+  }
+
+  .about-profile {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    inline-size: min(100%, 29rem);
+  }
+
+  .about-profile h2 {
+    font-size: clamp(2.75rem, 11vw, 3.75rem);
+  }
+
+  .about-portrait {
+    inline-size: min(100%, 20rem);
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .earth-pin {
+    transition-property: none;
+  }
+}

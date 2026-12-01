@@ -22,7 +22,8 @@ Escopo: abertura ASCII, amanhecer 1-bit no campo, subida pelas camadas da atmosf
 | `src/components/FieldScene.ts` | Relógio, movimento da câmera, redimensionamento e pausa |
 | `src/components/DawnLandscape.ts` | Céu, sol, composição do vale e avanço da luz |
 | `src/components/UpperAtmosphere.ts` | Estrelas pulsantes, correntes e curvatura da atmosfera em cache |
-| `src/components/EarthSurface.ts` | Superfície da Terra sob o contorno fixo, girada pelo mouse e pela navegação |
+| `src/components/EarthGlobe.ts` | Globo 3D com o mesmo relevo na subida, na órbita e no About Me |
+| `src/components/OrbitalClouds.ts` | Bancos de nuvens abaixo do contorno da Terra |
 | `src/components/OrbitIndex.ts` | Itens sobre a curva da Terra, título atrás do horizonte, constelação de detalhes e gestos da órbita |
 | `src/components/SceneScroll.ts` | Limiares da rolagem nativa, controles e foco das seções |
 | `src/components/ValleyBackdrop.ts` | Três cristas de vale com mata, araucárias e árvores |

@@ -25,7 +25,7 @@ A role é texto não interativo: clique, Enter e espaço não pausam nem reinici
 
 A câmera permanece frontal e nivelada. O plano do campo começa a 65% da altura, com três cristas de vale ao fundo. O primeiro quadro tem apenas o fundo grafite. Em 3,04 s, o sol acelera ao sair do horizonte e desacelera progressivamente até repousar a 15% da altura. Conforme sobe, a luz alcança primeiro a grama logo abaixo do disco, depois se abre para as laterais e avança em direção ao primeiro plano antes do reveal do hero.
 
-Duas camadas de nuvens deslizam a velocidades diferentes. Os filamentos mais próximos velam trechos do disco solar com pontos grafite, deixando seu contorno legível. O halo pulsa devagar sem redimensionar o disco.
+Duas camadas de nuvens deslizam a velocidades diferentes. Os filamentos mais próximos se alinham à posição de repouso do sol e se ajustam ao tamanho do disco. O sol sobe por trás deles, e a faixa só vela o disco onde os dois se cruzam. O halo pulsa devagar sem redimensionar o disco.
 
 Pequenos bandos atravessam o céu entre pausas, com asas fora de sincronia. As silhuetas alternam entre grafite e marfim conforme o fundo. Com movimento reduzido, o céu não tem aves.
 
@@ -51,7 +51,8 @@ A câmera começa a frear antes do destino, passa ligeiramente do ponto de repou
 
 Em órbita, cada estrela pulsa em seu próprio ritmo, sem mudar de posição. Faixas translúcidas correm em velocidades diferentes ao longo da estratosfera. O movimento horizontal do mouse gira a Terra em até 2° por lado em torno do eixo entre o observador e o centro do planeta. O contorno e o brilho da borda ficam fixos; só a superfície e as faixas deslizam por baixo deles. O sol, as estrelas e o texto não se movem. Ao sair da janela, a Terra volta suavemente ao centro. A órbita usa o mesmo Canvas de dois tons, com rasterização a 30 quadros por segundo.
 
-A Terra mantém a perspectiva do quadro de referência 16:9. Telas estreitas recortam as laterais em vez de comprimir a curvatura. O pontilhado da superfície acompanha o contorno e perde densidade antes do fim da faixa ou da borda inferior da tela.
+A Terra mantém a perspectiva do quadro de referência 16:9. Telas estreitas recortam as laterais em vez de comprimir a curvatura. As nuvens abaixo da borda acompanham o contorno e perdem densidade antes do fim da faixa ou da borda inferior da tela.
+O relevo fica mais sutil durante as experiências, com menos pontos. A densidade volta ao normal na primeira metade do zoom para o About Me e permanece estável na chegada, sem alterar o brilho da borda ou das nuvens.
 
 ### Experiências em órbita
 
@@ -68,6 +69,12 @@ Os detalhes (período, papel, resumo, stack e link) formam uma constelação ent
 Ao passar o mouse sobre o link de uma empresa, o sublinhado se torna pontilhado a partir do lado mais próximo da estrela. O foco por teclado e a preferência por movimento reduzido mantêm o realce estático.
 
 A estrutura é uma lista ordenada com foco itinerante e `aria-current`, seguida de um `article` com o título e uma `dl`. Uma região `aria-live` anuncia cada troca.
+
+## About me
+
+Ao continuar depois da última empresa ou usar **About me** de qualquer experiência, a câmera recua e o mesmo globo 3D gira do lado oposto da Terra até o Brasil, sem trocar o relevo nem o contorno luminoso. A esfera ocupa o fundo e é recortada no topo e à direita; a bio e o retrato ficam à frente, em duas colunas no desktop e empilhados no celular. O pin marca Santa Catarina, Brasil. O retrato entra em grafite e marfim pontilhados e dá lugar à foto original. Voltar para as experiências retoma a mesma empresa.
+
+O recuo dura 3,6 s e a volta à órbita leva 1,9 s. O zoom não balança. Na chegada a Santa Catarina, a rotação passa ligeiramente do ponto final e assenta em um único rebote suave. A volta à órbita desacelera sem rebote. O pin acompanha Santa Catarina no mapa. A bio e o retrato entram em sequência; a foto ganha cor nos instantes finais.
 
 ## Movimento reduzido
 

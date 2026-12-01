@@ -16,6 +16,7 @@ interface DirectorRefs {
   hero: HTMLElement
   meadow: HTMLElement
   space: HTMLElement
+  about: HTMLElement
 }
 
 /** Runs the ASCII intro and connects page navigation to the scene. */
@@ -35,20 +36,24 @@ export class Director {
     this.field = new FieldScene(
       refs.field,
       () => { void this.hero.start() },
-      (altitude, settled, launch) => {
-        this.navigation.paint(altitude, settled, launch)
-        this.orbit.paint(altitude, settled)
+      (altitude, settled, launch, overview) => {
+        this.navigation.paint(altitude, settled, launch, overview)
+        this.orbit.paint(altitude, settled && overview === 0)
       },
+      refs.about.querySelector<HTMLElement>('.earth-anchor')!,
     )
     this.navigation = new SceneScroll(
       refs.meadow,
       refs.space,
+      refs.about,
       (inSpace) => this.field.setDestination(inSpace),
+      (zoomedOut) => this.field.setOverview(zoomedOut),
       (visible) => this.hero.setActive(visible),
     )
     this.orbit = new OrbitIndex(refs.space, work, {
       turn: (radians) => this.field.setOrbitTurn(radians),
       descend: () => this.navigation.toMeadow(),
+      zoomOut: () => this.navigation.toAbout(),
     })
   }
 

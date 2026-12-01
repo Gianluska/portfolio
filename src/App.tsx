@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Director } from './director'
 import { glyphs } from './data/glyphs'
 import { work } from './data/work'
+import AboutSection from './components/AboutSection'
 
 const heroLine = 'hero__line relative block w-full'
 const skeletonOverlay = 'absolute inset-0 overflow-hidden [--ars-radius:0px] [clip-path:inset(0_100%_0_0)] text-left leading-none font-ascii font-normal [&_:is(.ars,.ars-block)]:size-full'
@@ -11,7 +12,8 @@ const noteFields = [
   ['period', 'Period'], ['role', 'Role'], ['summary', 'Summary'], ['stack', 'Stack'], ['link', 'Link'],
 ] as const
 
-const sceneButton = 'scene-button pointer-events-auto absolute inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] mx-auto flex min-h-11 w-fit cursor-pointer items-center gap-2 border-0 bg-transparent px-3 font-mono text-xs text-scene-ink focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-scene-ink'
+const sceneAction = 'scene-button pointer-events-auto flex min-h-11 w-fit cursor-pointer items-center gap-2 border-0 bg-transparent px-3 font-mono text-xs text-scene-ink focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-scene-ink'
+const sceneButton = `${sceneAction} absolute inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] mx-auto`
 
 function ScrollArrow({ up = false }: { up?: boolean }) {
   return (
@@ -35,6 +37,7 @@ export default function App() {
         hero: $('.hero'),
         meadow: $('.meadow-view'),
         space: $('.space-view'),
+        about: $('.about-view'),
       },
     )
     director.run()
@@ -141,10 +144,16 @@ export default function App() {
             </div>
           </article>
           <p className="orbit-status sr-only" aria-live="polite" />
-          <button type="button" className={sceneButton}>
-            Back to the meadow <ScrollArrow up />
-          </button>
+          <nav aria-label="Scene navigation" className="absolute inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] flex justify-center gap-4">
+            <button type="button" className={`${sceneAction} back-to-meadow`}>
+              Back to the meadow <ScrollArrow up />
+            </button>
+            <button type="button" className={`${sceneAction} to-about`}>
+              About me <ScrollArrow />
+            </button>
+          </nav>
         </section>
+        <AboutSection />
       </main>
     </div>
   )

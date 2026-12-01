@@ -23,13 +23,21 @@ export const ORBIT_LIMB = 0.80
 const LIMB_AT_LIFTOFF = 0.3465
 
 export const EARTH_BEARING = 0.57
-export const EARTH_CURVE = 0.28
+const EARTH_CURVE = 0.28
 
 /** Visible width in units of the camera's reference 16:9 frame. Narrow viewports crop that frame. */
 export const earthViewSpan = (width: number, height: number): number => width / ((16 / 9) * height)
 
-/** Parabolic drop at the visible edge, in units of limb depth. */
-export const limbCurve = (span: number): number => EARTH_CURVE * span * span
+/** Radius of the close-up sphere, matching the reference frame's curvature at the apex. */
+export const earthLimbRadius = (height: number, depth: number): number =>
+  ((16 / 9) * height) ** 2 / (8 * EARTH_CURVE * depth)
+
+/** Stable form of radius − sqrt(radius² − x²), including points past the visible limb. */
+export function limbDrop(x: number, radius: number): number {
+  const x2 = x * x
+  const r2 = radius * radius
+  return x2 < r2 ? x2 / (radius + Math.sqrt(r2 - x2)) : radius
+}
 
 /** The limb's center line and the depth of its cached raster at a given altitude. */
 export function limbAt(altitude: number, height: number): { rim: number, depth: number } {

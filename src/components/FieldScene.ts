@@ -1,9 +1,9 @@
 import { DawnLandscape } from './DawnLandscape'
 import { CanvasPalette } from './CanvasPalette'
 import { WindMeadow } from './WindMeadow'
-import { MAX_TURN } from './EarthSurface'
+import { EarthGlobe } from './EarthGlobe'
 import { cameraTravel, HORIZON, PARALLAX_GAIN, smooth } from './SceneGeometry'
-import { flightEase } from '../lib/ease'
+import { flightEase, overviewRotationEase } from '../lib/ease'
 
 const SUNRISE = 3.04
 const FRAME_TIME = 1000 / 60
@@ -11,6 +11,10 @@ const ORBIT_FRAME_TIME = 1000 / 30
 const CURSOR_CENTER_GAIN = 0.5 / PARALLAX_GAIN
 const ASCENT_SECONDS = 3.5
 const DESCENT_SECONDS = 2.4
+const TO_ABOUT_SECONDS = 3.6
+const TO_ORBIT_SECONDS = 1.9
+const ROTATION_CUE = 0.04
+const MAX_EARTH_TURN = Math.PI / 90
 const GROUND_TRAVEL = 2.65
 const LAUNCH_SECONDS = 1.8
 /** Share of the launch after which the camera lifts off, while the wave and the title glitch play on. */
@@ -19,12 +23,13 @@ const LAUNCH_RECOVERY_SECONDS = 0.58
 
 const launchGlowAt = (cue: number): number => smooth((cue - 0.04) / 0.40) * (1 - smooth((cue - 0.44) / 0.49))
 
-type FieldState = 'waiting' | 'sunrise' | 'daylight' | 'still' | 'launch' | 'flight' | 'space'
+type FieldState = 'waiting' | 'sunrise' | 'daylight' | 'still' | 'launch' | 'flight' | 'space' | 'about'
 
-/** One clock for the sunrise, wind and the flight between the two views. */
+/** One clock for the sunrise, wind and the camera's three views. */
 export class FieldScene {
   private readonly palette: CanvasPalette
-  private readonly sky = new DawnLandscape()
+  private readonly globe: EarthGlobe
+  private readonly sky: DawnLandscape
   private readonly meadow = new WindMeadow()
   private readonly motion = matchMedia('(prefers-reduced-motion: reduce)')
   private readonly observer = new ResizeObserver(() => this.resize())
@@ -49,6 +54,12 @@ export class FieldScene {
   private paintedAltitude = -1
   private paintedSettled = false
   private paintedLaunch = 0
+  private overview = 0
+  private overviewTarget = 0
+  private overviewOrigin = 0
+  private overviewRotation = 0
+  private rotationOrigin = 0
+  private paintedOverview = -1
   private launchArmed = false
   private launchProgress = 0
   private launchGlow = 0
@@ -63,9 +74,14 @@ export class FieldScene {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly onHeroReady: () => void,
-    private readonly onAltitude: (altitude: number, settled: boolean, launch: number) => void,
+    private readonly onView: (altitude: number, settled: boolean, launch: number, overview: number) => void,
+    globeAnchor: HTMLElement,
   ) {
     this.palette = new CanvasPalette(canvas)
+    this.globe = new EarthGlobe(globeAnchor, () => {
+      if (this.started && this.altitude === 1 && this.motion.matches) this.draw()
+    })
+    this.sky = new DawnLandscape(this.globe)
     this.motion.addEventListener('change', this.motionChange)
     document.addEventListener('visibilitychange', this.visibilityChange)
     window.addEventListener('pointermove', this.pointerMove, { passive: true })
@@ -99,6 +115,19 @@ export class FieldScene {
     if (!this.started) return
     if (this.motion.matches) this.draw()
     else this.resume()
+  }
+
+  setOverview(zoomedOut: boolean): void {
+    if (this.overviewTarget === +zoomedOut) return
+    this.overviewOrigin = this.overview
+    this.rotationOrigin = this.overviewRotation
+    this.overviewTarget = +zoomedOut
+    this.paintedOverview = -1
+    this.nextPaint = 0
+    if (this.motion.matches) {
+      this.overviewRotation = this.overview = this.overviewTarget
+      this.draw()
+    } else this.resume()
   }
 
   /** Radians the planet has turned to bring the selected orbit item under the sun. */
@@ -173,6 +202,7 @@ export class FieldScene {
     this.sky.resize(w, h)
     this.dynamicBottom = this.meadow.resize(w, h, this.canvas.width, this.canvas.height)
     this.sceneryPainted = false
+    this.globe.measure()
     this.draw()
   }
 
@@ -204,10 +234,10 @@ export class FieldScene {
     const camera = still ? 0 : this.camera
     const groundOffset = altitude * this.height * GROUND_TRAVEL
     const time = still ? 0 : this.clock
-    const turn = (still ? 0 : this.earthSteer) * MAX_TURN + this.orbitTurn
+    const pointerTurn = still ? 0 : this.earthSteer * MAX_EARTH_TURN
     this.paintedTurn = this.orbitTurn
     const elevation = this.sky.draw(ctx, rise, time, camera, altitude, groundOffset,
-      this.launchGlow, this.launchProgress, turn)
+      this.launchGlow, this.launchProgress, this.orbitTurn, this.overview, this.overviewRotation, pointerTurn)
     if (groundOffset + this.height * (HORIZON - 0.1) < this.height) {
       if (!grounded) {
         ctx.save()
@@ -219,14 +249,17 @@ export class FieldScene {
     if (reuseGround) ctx.restore()
     this.palette.present(bottom)
     this.sceneryPainted = grounded && progress === 1
-    this.setState(this.launchArmed && this.launchProgress > 0 ? 'launch' : flying ? 'flight' : altitude === 1 ? 'space'
-      : still ? 'still' : progress < 1 ? 'sunrise' : 'daylight')
-    const settled = !flying && this.flightTime >= this.flightDuration && this.launchProgress === 0
-    if (this.paintedAltitude !== altitude || this.paintedSettled !== settled || this.paintedLaunch !== this.launchProgress) {
+    this.setState(this.overview === 1 ? 'about'
+      : this.launchArmed && this.launchProgress > 0 ? 'launch' : flying ? 'flight' : altitude === 1 ? 'space'
+        : still ? 'still' : progress < 1 ? 'sunrise' : 'daylight')
+    const settled = !flying && this.flightTime >= this.flightDuration && this.launchProgress === 0 && this.overview === this.overviewTarget
+    if (this.paintedAltitude !== altitude || this.paintedSettled !== settled || this.paintedLaunch !== this.launchProgress
+      || this.paintedOverview !== this.overview) {
       this.paintedAltitude = altitude
       this.paintedSettled = settled
       this.paintedLaunch = this.launchProgress
-      this.onAltitude(altitude, settled, this.launchProgress)
+      this.paintedOverview = this.overview
+      this.onView(altitude, settled, this.launchProgress, this.overview)
     }
     // Reveal the title once the light has reached the foreground.
     if (!this.heroStarted && progress >= 0.8) {
@@ -252,12 +285,21 @@ export class FieldScene {
         if (travel > 0 && this.flightTime < this.flightDuration) this.advanceFlight(travel)
       }
       const landed = this.flightTime >= this.flightDuration
+      if (landed && this.altitude === 1 && this.overview !== this.overviewTarget) {
+        const remaining = this.overviewTarget - this.overview
+        const duration = this.overviewTarget === 1 ? TO_ABOUT_SECONDS : TO_ORBIT_SECONDS
+        this.overview += Math.sign(remaining) * Math.min(Math.abs(remaining), dt / duration)
+        const elapsed = (this.overview - this.overviewOrigin) / (this.overviewTarget - this.overviewOrigin)
+        const phase = Math.max(0, (elapsed - ROTATION_CUE) / (1 - ROTATION_CUE))
+        const rotation = this.overviewTarget === 1 ? overviewRotationEase(phase) : smooth(phase)
+        this.overviewRotation = this.rotationOrigin + (this.overviewTarget - this.rotationOrigin) * rotation
+      }
       if (landed && this.altitude === 0) {
         const target = this.pointerSteer * cameraTravel(this.width) * 0.5
         const gap = target - this.camera
         this.camera = Math.abs(gap) < 0.03 ? target : this.camera + gap * -Math.expm1(-dt / 0.17)
       }
-      // The Earth picks up the pointer only at orbital rest; on descent it eases back into the flight.
+      // The horizon and the 3D globe share the same eased pointer steering.
       const earthTarget = landed && this.altitude === 1 ? this.pointerSteer : 0
       const earthGap = earthTarget - this.earthSteer
       this.earthSteer = Math.abs(earthGap) < 0.001
@@ -266,8 +308,9 @@ export class FieldScene {
     this.previousFrame = now
     if (now >= this.nextPaint - 0.5) {
       // Turning the planet borrows the full frame rate until it settles.
-      const resting = this.paintedTurn === this.orbitTurn
-      const interval = this.state === 'space' && this.destination === 1 && resting ? ORBIT_FRAME_TIME : FRAME_TIME
+      const resting = this.paintedTurn === this.orbitTurn && this.paintedOverview === this.overview
+      const interval = (this.state === 'space' || this.state === 'about') && this.destination === 1 && resting
+        ? ORBIT_FRAME_TIME : FRAME_TIME
       this.nextPaint = this.nextPaint === 0 ? now + interval
         : this.nextPaint + (1 + Math.floor((now - this.nextPaint + 0.5) / interval)) * interval
       this.draw()
@@ -310,7 +353,10 @@ export class FieldScene {
     this.stop()
     this.camera = this.pointerSteer = this.earthSteer = 0
     this.clock = Math.max(SUNRISE, this.clock)
-    if (this.motion.matches) this.skipFlight()
+    if (this.motion.matches) {
+      this.skipFlight()
+      this.overviewRotation = this.overview = this.overviewTarget
+    }
     this.draw()
     this.resume()
   }
@@ -319,6 +365,7 @@ export class FieldScene {
     this.destroyed = true
     this.stop()
     this.observer.disconnect()
+    this.globe.destroy()
     this.motion.removeEventListener('change', this.motionChange)
     document.removeEventListener('visibilitychange', this.visibilityChange)
     window.removeEventListener('pointermove', this.pointerMove)

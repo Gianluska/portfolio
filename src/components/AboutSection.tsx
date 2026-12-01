@@ -1,0 +1,74 @@
+import './about.css'
+
+function markPortraitLoaded(image: HTMLImageElement | null) {
+  if (image?.complete && image.naturalWidth > 0) image.dataset.loaded = ''
+}
+
+export default function AboutSection() {
+  return (
+    <section className="about-view" tabIndex={-1} aria-labelledby="about-title" inert>
+      <button type="button" className="about-return scene-button">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M6 11V2M2 6l4-4 4 4" fill="none" stroke="currentColor" />
+        </svg>
+        Back to experience
+      </button>
+      <div className="about-backdrop">
+        <figure className="earth-anchor">
+          <figcaption className="earth-pin">
+            <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+              <g fill="none" strokeDasharray="2 3">
+                <path className="earth-pin__underlay" d="M23 23 9 9H1" strokeWidth="3" />
+                <path d="M23 23 9 9H1" stroke="currentColor" />
+              </g>
+              <circle className="earth-pin__marker" cx="28" cy="28" r="8" />
+              <circle cx="28" cy="28" r="5" fill="none" stroke="currentColor" />
+              <circle cx="28" cy="28" r="1.25" fill="currentColor" />
+            </svg>
+            <span className="earth-pin__label">Santa Catarina, Brazil</span>
+          </figcaption>
+        </figure>
+      </div>
+      <div className="about-layout">
+        <article className="about-profile">
+          <div className="about-copy">
+            <h2 id="about-title">Hi there</h2>
+            <p>
+              I’m Gianlucca Claudino, a senior product engineer from Brazil. At GLS.AI, I build software for operations teams.
+            </p>
+            <p>
+              I’m at home in React, TypeScript and Ruby on Rails. I’ve worked on design systems and developer tooling. Outside work, I play games and{' '}
+              <a href="https://lab.gianlucca.dev">build 3D experiences for the web</a>.
+            </p>
+            <a className="about-contact" href="https://www.linkedin.com/in/gianluccaclaudino/">
+              Get in touch on LinkedIn
+            </a>
+          </div>
+          <figure className="about-portrait">
+            <figcaption className="about-portrait__caption">About me</figcaption>
+            <div className="about-portrait__media">
+              <img
+                className="about-portrait__dither"
+                src="/art/gianlucca-dither.png"
+                alt="Gianlucca Claudino wearing glasses and headphones"
+                width={256}
+                height={256}
+                decoding="async"
+              />
+              <img
+                className="about-portrait__original"
+                src="/art/gianlucca-portrait.webp"
+                alt=""
+                width={400}
+                height={400}
+                decoding="async"
+                ref={markPortraitLoaded}
+                onLoad={({ currentTarget }) => markPortraitLoaded(currentTarget)}
+              />
+            </div>
+          </figure>
+        </article>
+      </div>
+    </section>
+  )
+}

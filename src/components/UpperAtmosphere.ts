@@ -1,9 +1,8 @@
-import { EARTH_BEARING, EARTH_CURVE, earthViewSpan, grain, limbAt, limbCurve, smooth } from './SceneGeometry'
-import { EarthSurface } from './EarthSurface'
+import { EARTH_BEARING, earthLimbRadius, earthViewSpan, grain, limbAt, limbDrop, smooth } from './SceneGeometry'
+import type { EarthGlobe } from './EarthGlobe'
+import { OrbitalClouds } from './OrbitalClouds'
 
-const RIM = 0.43
 const LIMB_START = 0.34
-const LIMB_ROWS = 240
 /** Strength of the sparse air above the bright rim: haze, outer veil and drifting currents. */
 const STRATOSPHERE = 0.48
 const TAU = Math.PI * 2
@@ -24,14 +23,15 @@ const CURRENTS = [
   [0.82, -0.018, 0.28, 0.134, 0.045],
 ] as const
 
-/** Twinkling stars, a turning surface and layered currents under the fixed atmospheric limb. */
+/** Stars, cloud banks and currents around the same planet used throughout the flight. */
 export class UpperAtmosphere {
   private readonly stars: Star[] = []
-  private readonly limb = document.createElement('canvas')
-  private readonly surface = new EarthSurface()
+  private readonly clouds = new OrbitalClouds()
   private width = 0
   private height = 0
   private viewSpan = 1
+
+  constructor(private readonly globe: EarthGlobe) {}
 
   resize(width: number, height: number): void {
     this.width = width
@@ -53,62 +53,30 @@ export class UpperAtmosphere {
       }
     }
 
-    const span = this.viewSpan = earthViewSpan(width, height)
-    const curve = limbCurve(span)
-    const first = limbAt(LIMB_START, 1)
-    // Wide frames can see farther down the arc while it enters. Bake only as far as the canvas can show.
-    const extent = Math.max(1, Math.min(RIM + curve + 0.12, RIM + (1 - first.rim) / first.depth))
-    const lw = this.limb.width = Math.max(1, Math.min(Math.round(width), 768))
-    const lh = this.limb.height = Math.ceil(LIMB_ROWS * extent)
-    const ctx = this.limb.getContext('2d')!
-    const pixels = ctx.createImageData(lw, lh)
-    const { data } = pixels
-    for (let x = 0; x < lw; x++) {
-      const u = 2 * (x + 0.5) / lw - 1
-      const edge = RIM + curve * u * u
-      for (let y = 0; y < lh; y++) {
-        const distance = (y + 0.5) / LIMB_ROWS - edge
-        const i = (y * lw + x) * 4
-        if (distance < 0) {
-          const outerVeil = 0.12 * STRATOSPHERE * smooth(1 - Math.abs(distance + 0.12) / 0.075)
-          // Keep the peak at the rim bright, with a tighter falloff into the sparse air.
-          const highlight = 0.95 * smooth(1 + distance / 0.052)
-          const air = highlight + 0.105 * STRATOSPHERE * smooth(1 + distance / 0.29) + outerVeil
-          data[i] = data[i + 1] = data[i + 2] = 255
-          data[i + 3] = Math.round(Math.min(1, air) * 255)
-        } else {
-          const light = 0.92 * smooth(1 - distance / 0.047) + 0.08 * smooth(1 - distance / 0.12)
-          data[i] = data[i + 1] = data[i + 2] = Math.round(light * 255)
-          data[i + 3] = 255
-        }
-      }
-    }
-    ctx.putImageData(pixels, 0, 0)
-    this.surface.resize(width, height, span)
+    this.viewSpan = earthViewSpan(width, height)
+    this.clouds.resize(width, height, this.viewSpan)
   }
 
-  draw(ctx: CanvasRenderingContext2D, altitude: number, time: number, turn: number): void {
+  draw(
+    ctx: CanvasRenderingContext2D, altitude: number, time: number, orbitTurn: number,
+    overview: number, overviewRotation: number, pointerTurn: number,
+  ): void {
     if (altitude <= LIMB_START) return
     const w = this.width, h = this.height
     if (altitude > 0.49) this.drawStars(ctx, h * 0.24 * (altitude - 1), smooth((altitude - 0.49) / 0.43), time)
 
-    // The haze resolves into a thin atmospheric limb as the camera clears it.
-    const air = smooth((altitude - LIMB_START) / 0.40)
-    ctx.globalAlpha = air
     const { rim, depth } = limbAt(altitude, h)
-    const top = rim - RIM * depth
-    const bandHeight = depth * this.limb.height / LIMB_ROWS
-    ctx.drawImage(this.limb, 0, top, w, bandHeight)
-    if (top + bandHeight < h) {
-      ctx.fillStyle = '#000'
-      ctx.fillRect(0, top + bandHeight, w, h - top - bandHeight)
-    }
-    // The limb stays put; only the ground and air beneath it turn about the same axis.
-    const currentLight = air * smooth((altitude - 0.55) / 0.35)
+    const radius = earthLimbRadius(h, depth)
+    const air = smooth((altitude - LIMB_START) / 0.40)
+    this.globe.draw(ctx, w, h, rim, depth, radius, air, overview, overviewRotation, orbitTurn, pointerTurn)
+
+    // These close-up cloud layers thin out as the field of view opens up.
+    const currentLight = air * smooth((altitude - 0.55) / 0.35) * (1 - smooth(overview / 0.25))
     if (currentLight > 0) {
+      const turn = orbitTurn + pointerTurn
       ctx.globalAlpha = currentLight
-      this.surface.draw(ctx, w, rim, depth, turn)
-      this.drawCurrents(ctx, rim, depth, currentLight, time, turn)
+      this.clouds.draw(ctx, w, rim, depth, turn)
+      this.drawCurrents(ctx, rim, depth, radius, currentLight, time, turn)
     }
     ctx.globalAlpha = 1
   }
@@ -134,8 +102,7 @@ export class UpperAtmosphere {
     ctx.restore()
   }
 
-  private drawCurrents(ctx: CanvasRenderingContext2D, rim: number, depth: number, light: number, time: number, turn: number): void {
-    const curvature = EARTH_CURVE * depth
+  private drawCurrents(ctx: CanvasRenderingContext2D, rim: number, depth: number, radius: number, light: number, time: number, turn: number): void {
     const projectionWidth = this.width / this.viewSpan
     const projectionLeft = (this.width - projectionWidth) * 0.5
     const wrapWidth = Math.max(1, this.viewSpan)
@@ -149,10 +116,9 @@ export class UpperAtmosphere {
       const left = wrapLeft + travel - Math.floor(travel / period) * period - span
       const right = left + span, middle = (left + right) * 0.5
       const lane = rim - level * depth
-      const l = 2 * left - 1, r = 2 * right - 1, m = 2 * middle - 1
-      const y1 = lane + curvature * l * l, y2 = lane + curvature * r * r
-      // A quadratic control point on the same parabola as the limb keeps the flow attached.
-      const center = 2 * (lane + curvature * m * m) - (y1 + y2) * 0.5
+      const y1 = lane + limbDrop(projectionWidth * (left - 0.5), radius)
+      const y2 = lane + limbDrop(projectionWidth * (right - 0.5), radius)
+      const center = 2 * (lane + limbDrop(projectionWidth * (middle - 0.5), radius)) - (y1 + y2) * 0.5
       const glow = STRATOSPHERE * light * (0.82 + 0.18 * Math.sin(time * 0.88 + start * TAU))
       for (let band = 0; band < 3; band++) {
         const spread = thickness * depth * (1 - 0.27 * band)

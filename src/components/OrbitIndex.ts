@@ -1,5 +1,5 @@
 import { gsap, riseEase, setEase } from '../lib/ease'
-import { EARTH_BEARING, earthViewSpan, limbAt, limbCurve, smooth, SUN_AT_REST, sunRadius } from './SceneGeometry'
+import { EARTH_BEARING, earthLimbRadius, earthViewSpan, limbAt, limbDrop, smooth, SUN_AT_REST, sunRadius } from './SceneGeometry'
 import type { WorkItem } from '../data/work'
 
 const TURN_SECONDS = 0.95
@@ -28,6 +28,7 @@ const LANE_SPREAD = 0.26
 export interface OrbitHandlers {
   turn(radians: number): void
   descend(): void
+  zoomOut(): void
 }
 
 interface Drag {
@@ -64,7 +65,6 @@ export class OrbitIndex {
   private readonly observer = new ResizeObserver(() => this.resize())
   private width = 0
   private height = 0
-  private curve = 0
   private viewSpan = 1
   /** Pixels the shown title rests above its CSS position, measured with its chart. */
   private titleRaise = 0
@@ -119,6 +119,7 @@ export class OrbitIndex {
 
   /** Follows the camera: the arc rides the limb in, and the work is told once the camera brakes. */
   paint(altitude: number, settled: boolean): void {
+    const changed = this.altitude !== altitude
     this.altitude = altitude
     const interactive = settled && altitude === 1
     if (interactive !== this.interactive) {
@@ -128,7 +129,7 @@ export class OrbitIndex {
     }
     if (!this.entered && altitude >= ENTER_AT) this.enter()
     else if (this.entered && altitude < LEAVE_AT) this.leave()
-    this.layoutArc()
+    if (changed) this.layoutArc()
   }
 
   private get gap(): number {
@@ -142,7 +143,6 @@ export class OrbitIndex {
     this.width = width
     this.height = height
     this.viewSpan = earthViewSpan(width, height)
-    this.curve = limbCurve(this.viewSpan)
     this.layoutArc()
     if (this.shown >= 0) {
       this.layoutNotes()
@@ -154,7 +154,7 @@ export class OrbitIndex {
     const w = this.width, h = this.height
     if (!w) return
     const { rim, depth } = limbAt(this.altitude, h)
-    const bulge = this.curve * depth
+    const radius = earthLimbRadius(h, depth)
     const gap = this.gap
     const offset = Math.min(64, Math.max(38, h * 0.06))
     for (let i = 0; i < this.items.length; i++) {
@@ -165,12 +165,15 @@ export class OrbitIndex {
       item.style.visibility = fade > 0 ? 'visible' : 'hidden'
       if (fade <= 0) continue
       // Each label leans with the tangent of the limb at its point.
-      const angle = Math.atan(4 * bulge * u / w)
-      item.style.transform = `translate(${(u + 1) * w / 2}px, ${rim + bulge * u * u + offset}px) rotate(${angle}rad)`
+      const x = u * w / 2
+      const angle = Math.asin(Math.max(-1, Math.min(1, x / radius)))
+      item.style.transform = `translate(${w / 2 + x}px, ${rim + limbDrop(x, radius) + offset}px) rotate(${angle}rad)`
       item.style.opacity = `${fade}`
       this.labels[i].style.opacity = `${smooth((Math.abs(away) - 0.2) / 0.45)}`
     }
-    this.handlers.turn(this.position * gap * this.viewSpan * EARTH_BEARING)
+    // Keep the carousel centered on the opposite side of Brazil, even on ultrawide screens.
+    const centered = this.position - (this.items.length - 1) / 2
+    this.handlers.turn(centered * gap * Math.min(1, this.viewSpan) * EARTH_BEARING)
 
     // The title stands on the horizon; everything below the glowing rim is hidden by the planet.
     const horizon = rim - depth * HORIZON_INSET
@@ -179,7 +182,7 @@ export class OrbitIndex {
     for (let step = 0; step <= 24; step++) {
       const u = 1 - step / 12
       // Follow the limb only loosely so descenders never spill onto the glow at the ends.
-      clip += `, ${(u + 1) * w / 2}px ${horizon + 0.35 * bulge * u * u}px`
+      clip += `, ${(u + 1) * w / 2}px ${horizon + 0.35 * limbDrop(u * w / 2, radius)}px`
     }
     this.titleFrame.style.clipPath = `${clip})`
 
@@ -368,6 +371,11 @@ export class OrbitIndex {
     else this.select(next)
   }
 
+  private forward(): void {
+    if (this.index === this.work.length - 1) this.handlers.zoomOut()
+    else this.step(1)
+  }
+
   private spin(target: number): void {
     this.turnTween?.kill()
     const distance = Math.abs(target - this.position)
@@ -410,7 +418,7 @@ export class OrbitIndex {
   }
 
   private wheel = (event: WheelEvent): void => {
-    if (!this.interactive || event.ctrlKey) return
+    if (!this.interactive || event.defaultPrevented || event.ctrlKey) return
     const now = performance.now()
     const vertical = Math.abs(event.deltaY) >= Math.abs(event.deltaX)
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.height : 1
@@ -431,7 +439,8 @@ export class OrbitIndex {
     event.preventDefault()
     this.wheelDelta += delta
     if (Math.abs(this.wheelDelta) < WHEEL_STEP) return
-    this.step(Math.sign(this.wheelDelta))
+    if (vertical && this.wheelDelta > 0) this.forward()
+    else this.step(Math.sign(this.wheelDelta))
     this.wheelDelta = 0
     this.wheelQuietUntil = now + 520
   }
@@ -498,7 +507,7 @@ export class OrbitIndex {
     const dy = event.clientY - drag.y
     if (drag.horizontal === false && event.pointerType !== 'mouse' && Math.abs(dy) >= SWIPE) {
       this.dragged = true
-      if (dy < 0) this.step(1)
+      if (dy < 0) this.forward()
       else if (this.index > 0) this.step(-1)
       else this.handlers.descend()
     }
