@@ -7,7 +7,7 @@ function markPortraitLoaded(image: HTMLImageElement | null) {
 export default function AboutSection() {
   return (
     <section className="about-view" tabIndex={-1} aria-labelledby="about-title" inert>
-      <button type="button" className="about-return scene-button">
+      <button type="button" className="about-return scene-button" data-scene-clearing>
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M6 11V2M2 6l4-4 4 4" fill="none" stroke="currentColor" />
         </svg>
@@ -15,7 +15,7 @@ export default function AboutSection() {
       </button>
       <div className="about-backdrop">
         <figure className="earth-anchor">
-          <figcaption className="earth-pin">
+          <figcaption className="earth-pin" data-scene-marker>
             <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
               <g fill="none" strokeDasharray="2 3">
                 <path className="earth-pin__underlay" d="M23 23 9 9H1" strokeWidth="3" />
@@ -31,7 +31,7 @@ export default function AboutSection() {
       </div>
       <div className="about-layout">
         <article className="about-profile">
-          <div className="about-copy">
+          <div className="about-copy" data-scene-clearing>
             <h2 id="about-title">Hi there</h2>
             <p>
               I’m Gianlucca Claudino, a senior product engineer from Brazil. At GLS.AI, I build software for operations teams.
@@ -45,7 +45,7 @@ export default function AboutSection() {
             </a>
           </div>
           <figure className="about-portrait">
-            <figcaption className="about-portrait__caption">About me</figcaption>
+            <figcaption className="about-portrait__caption" data-scene-clearing>About me</figcaption>
             <div className="about-portrait__media">
               <img
                 className="about-portrait__dither"

@@ -125,11 +125,18 @@
     .orbit-site::before, .orbit-site::after { display: none; }
   }
 
-  /* Clears the dither around each glyph: a contour in the scene colour, 20% of the type size, painted under the fill. */
-  .text-clearance {
-    -webkit-text-stroke: 0.4em rgb(var(--scene-rgb));
+  /* Paint a tight contour under each glyph without masking the scene between lines. */
+  .text-clearance,
+  .scene-button,
+  .orbit-title__text,
+  .orbit-note dd,
+  .orbit-item__label,
+  .earth-pin__label {
+    -webkit-text-stroke: var(--scene-text-clearance, clamp(2px, 0.2em, 4px)) rgb(var(--scene-rgb));
     paint-order: stroke fill;
   }
+
+  .text-clearance { --scene-text-clearance: 0.4em; }
   .text-clearance .hero__nickname-noise { -webkit-text-stroke: 0; }
 }
 

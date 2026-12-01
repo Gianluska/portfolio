@@ -43,6 +43,7 @@ export class Director {
       },
       refs.about.querySelector<HTMLElement>('.earth-anchor')!,
       refs.tiltButton,
+      refs.about,
     )
     this.navigation = new SceneScroll(
       refs.meadow,

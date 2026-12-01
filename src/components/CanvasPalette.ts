@@ -66,6 +66,7 @@ export class CanvasPalette {
   private readonly colors: Uint32Array
   private thresholds = new Uint8Array(0)
   private rows = new Uint32Array(0)
+  private readonly background: string
   readonly context: CanvasRenderingContext2D
 
   constructor(output: HTMLCanvasElement) {
@@ -75,8 +76,10 @@ export class CanvasPalette {
     this.context = context
     const style = getComputedStyle(output)
     const rgb = (name: string) => style.getPropertyValue(name).trim().split(/\s+/).map(Number)
+    const scene = rgb('--scene-rgb')
+    this.background = `rgb(${scene.join(' ')})`
     this.colors = new Uint32Array(new Uint8Array([
-      ...rgb('--scene-rgb'), 255, ...rgb('--scene-ink-rgb'), 255,
+      ...scene, 255, ...rgb('--scene-ink-rgb'), 255,
     ]).buffer)
   }
 
@@ -112,5 +115,16 @@ export class CanvasPalette {
       }
     }
     this.context.putImageData(image, 0, 0)
+  }
+
+  /** Paints background over whole canvas pixels of the quantized frame, removing every dot. */
+  clear(left: number, top: number, right: number, bottom: number): void {
+    if (right <= left || bottom <= top) return
+    const ctx = this.context
+    ctx.save()
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.fillStyle = this.background
+    ctx.fillRect(left, top, right - left, bottom - top)
+    ctx.restore()
   }
 }

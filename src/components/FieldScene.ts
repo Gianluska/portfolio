@@ -3,7 +3,8 @@ import { CanvasPalette } from './CanvasPalette'
 import { WindMeadow } from './WindMeadow'
 import { EarthGlobe } from './EarthGlobe'
 import { TiltInput } from './TiltInput'
-import { cameraTravel, HORIZON, PARALLAX_GAIN, smooth } from './SceneGeometry'
+import { ReadingClearing } from './ReadingClearing'
+import { aboutReveal, cameraTravel, HORIZON, PARALLAX_GAIN, smooth } from './SceneGeometry'
 import { flightEase, overviewRotationEase } from '../lib/ease'
 
 const SUNRISE = 3.04
@@ -33,6 +34,7 @@ export class FieldScene {
   private readonly sky: DawnLandscape
   private readonly tilt: TiltInput
   private readonly meadow = new WindMeadow()
+  private readonly clearing: ReadingClearing
   private readonly motion = matchMedia('(prefers-reduced-motion: reduce)')
   private readonly observer = new ResizeObserver(() => this.resize())
   private width = 0
@@ -48,6 +50,7 @@ export class FieldScene {
   private frameId = 0
   private previousFrame: number | null = null
   private nextPaint = 0
+  private stillFrame = 0
   private camera = 0
   private mousePosition: number | null = null
   private earthSteer = 0
@@ -79,6 +82,7 @@ export class FieldScene {
     private readonly onView: (altitude: number, settled: boolean, launch: number, overview: number) => void,
     globeAnchor: HTMLElement,
     tiltButton: HTMLButtonElement,
+    readingView: HTMLElement,
   ) {
     this.palette = new CanvasPalette(canvas)
     this.globe = new EarthGlobe(globeAnchor, () => {
@@ -86,6 +90,7 @@ export class FieldScene {
     })
     this.sky = new DawnLandscape(this.globe)
     this.tilt = new TiltInput(tiltButton)
+    this.clearing = new ReadingClearing(readingView, this.readingMoved)
     this.motion.addEventListener('change', this.motionChange)
     document.addEventListener('visibilitychange', this.visibilityChange)
     window.addEventListener('pointermove', this.pointerMove, { passive: true })
@@ -208,6 +213,7 @@ export class FieldScene {
     this.dynamicBottom = this.meadow.resize(w, h, this.canvas.width, this.canvas.height)
     this.sceneryPainted = false
     this.globe.measure()
+    this.clearing.measure()
     this.draw()
   }
 
@@ -226,6 +232,18 @@ export class FieldScene {
     const altitude = this.altitude
     const flying = !this.launchArmed && this.clock > SUNRISE && this.flightTime < this.flightDuration
     const grounded = !flying && altitude === 0
+    this.setState(this.overview === 1 ? 'about'
+      : this.launchArmed && this.launchProgress > 0 ? 'launch' : flying ? 'flight' : altitude === 1 ? 'space'
+        : still ? 'still' : progress < 1 ? 'sunrise' : 'daylight')
+    const settled = !flying && this.flightTime >= this.flightDuration && this.launchProgress === 0 && this.overview === this.overviewTarget
+    if (this.paintedAltitude !== altitude || this.paintedSettled !== settled || this.paintedLaunch !== this.launchProgress
+      || this.paintedOverview !== this.overview) {
+      this.paintedAltitude = altitude
+      this.paintedSettled = settled
+      this.paintedLaunch = this.launchProgress
+      this.paintedOverview = this.overview
+      this.onView(altitude, settled, this.launchProgress, this.overview)
+    }
     // A moving horizon invalidates the cached foreground in both directions.
     const reuseGround = grounded && this.sceneryPainted
     const bottom = reuseGround ? this.dynamicBottom : this.canvas.height
@@ -252,20 +270,12 @@ export class FieldScene {
       if (!grounded) ctx.restore()
     }
     if (reuseGround) ctx.restore()
+    const clearing = this.clearing.active ? aboutReveal(this.overview) : 0
+    const cores = clearing > 0 ? this.clearing.darken(ctx, this.canvas.width / this.width, clearing) : []
     this.palette.present(bottom)
+    // Blue-noise cells with a zero threshold stay lit even on black; settled text gets none of them.
+    if (clearing === 1) for (const core of cores) this.palette.clear(...core)
     this.sceneryPainted = grounded && progress === 1
-    this.setState(this.overview === 1 ? 'about'
-      : this.launchArmed && this.launchProgress > 0 ? 'launch' : flying ? 'flight' : altitude === 1 ? 'space'
-        : still ? 'still' : progress < 1 ? 'sunrise' : 'daylight')
-    const settled = !flying && this.flightTime >= this.flightDuration && this.launchProgress === 0 && this.overview === this.overviewTarget
-    if (this.paintedAltitude !== altitude || this.paintedSettled !== settled || this.paintedLaunch !== this.launchProgress
-      || this.paintedOverview !== this.overview) {
-      this.paintedAltitude = altitude
-      this.paintedSettled = settled
-      this.paintedLaunch = this.launchProgress
-      this.paintedOverview = this.overview
-      this.onView(altitude, settled, this.launchProgress, this.overview)
-    }
     // Reveal the title once the light has reached the foreground.
     if (!this.heroStarted && progress >= 0.8) {
       this.heroStarted = true
@@ -346,6 +356,19 @@ export class FieldScene {
 
   private clearMouse = (): void => { this.mousePosition = null }
 
+  /** Scrolling the About text moves its clearing, which cannot wait for the 30 fps resting cadence. */
+  private readingMoved = (): void => {
+    if (!this.started || this.overview === 0 || !this.clearing.active) return
+    if (!this.motion.matches) {
+      this.nextPaint = 0
+      return this.resume()
+    }
+    this.stillFrame ||= requestAnimationFrame(() => {
+      this.stillFrame = 0
+      if (!this.destroyed) this.draw()
+    })
+  }
+
   private pointerLeave = (event: PointerEvent): void => {
     if (event.pointerType === 'mouse') this.clearMouse()
   }
@@ -381,6 +404,8 @@ export class FieldScene {
   destroy(): void {
     this.destroyed = true
     this.stop()
+    cancelAnimationFrame(this.stillFrame)
+    this.clearing.destroy()
     this.observer.disconnect()
     this.globe.destroy()
     this.tilt.destroy()

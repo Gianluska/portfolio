@@ -1,4 +1,4 @@
-import { smooth } from './SceneGeometry'
+import { aboutReveal, smooth } from './SceneGeometry'
 
 const ASCEND_AT = 0.65
 const DESCEND_AT = 0.35
@@ -180,7 +180,7 @@ export class SceneScroll {
   }
 
   private paintAbout(overview: number): void {
-    const opacity = smooth((overview - 0.34) / 0.53)
+    const opacity = aboutReveal(overview)
     const portrait = smooth((overview - 0.37) / 0.55)
     const color = smooth((overview - 0.72) / 0.28)
     if (this.aboutOpacity !== opacity) {

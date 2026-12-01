@@ -53,7 +53,7 @@
   }
 
   .about-profile a:hover {
-    text-decoration-style: dashed;
+    border-block-end-style: dashed;
   }
 }
 
@@ -98,6 +98,11 @@
   opacity: 1;
 }
 
+/* Text scrolled over the pin has cleared the ground it marks; it returns once the text moves on. */
+.about-view[data-pin-visible] .earth-pin[data-covered]:not([hidden]) {
+  opacity: 0;
+}
+
 .earth-pin svg {
   position: absolute;
   inset-block-end: -8px;
@@ -135,7 +140,6 @@
   margin-inline-start: max(8.75vw, var(--about-edge));
   font-size: clamp(1.0625rem, 1.35vw, 1.25rem);
   line-height: 1.5;
-  text-shadow: 0 1px rgb(var(--scene-rgb)), 0 0 4px rgb(var(--scene-rgb));
 }
 
 .about-profile h2 {
@@ -155,7 +159,10 @@
 
 .about-profile a {
   color: inherit;
-  text-underline-offset: 0.2em;
+  /* Keep the underline outside the glyph contour, including across wrapped lines. */
+  border-block-end: 1px solid currentColor;
+  padding-block-end: 0.15em;
+  text-decoration: none;
 }
 
 .about-profile .about-contact {
@@ -210,6 +217,59 @@
     inline-size: min(100%, 46rem);
     margin-inline-start: 0;
   }
+}
+
+@media (max-width: 62rem) and (orientation: portrait) {
+  /* Portrait tablets stack the globe above the text, like phones, so the pin never lands on the bio. */
+  .about-view {
+    --earth-radius: max(66vw, 42dvh);
+    --earth-bottom: max(52dvh, calc(var(--earth-radius) * 0.64 + 25px));
+  }
+
+  .about-layout {
+    align-content: start;
+    padding-block-start: max(50dvh, calc(env(safe-area-inset-top) + 120px));
+  }
+}
+
+/* Registered so ReadingClearing reads resolved pixels even when the values use rem or clamp(). */
+@property --scene-clearing-pad {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --scene-clearing-feather {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/*
+ * Wherever the text crosses the globe, at any size, the scene dims itself under it: the blue-noise
+ * dots thin out across the feather and leave plain background behind the words (ReadingClearing).
+ * It measures the rendered text, so no layout needs its own tuning.
+ */
+.about-copy {
+  --scene-clearing-pad: clamp(18px, 2.4vw, 28px);
+  --scene-clearing-feather: clamp(56px, 8vw, 112px);
+}
+
+.about-return,
+.about-portrait__caption {
+  --scene-clearing-pad: 6px;
+  --scene-clearing-feather: 28px;
+}
+
+/* Its clearing follows the words, not the width of the portrait column. */
+.about-portrait__caption {
+  inline-size: fit-content;
+}
+
+/* On a clean background, the shared scene-button contour and halo would only soften the glyphs. */
+.about-return {
+  text-shadow: none;
+  -webkit-text-stroke-width: 0;
 }
 
 @media (max-width: 42rem) {
