@@ -72,9 +72,9 @@ export default function App() {
                           [transform:translateY(3px)_scale(0.96)] [transition:opacity_200ms_var(--ease-scene),transform_400ms_var(--ease-scene)]
                           group-[.is-nickname-open]/nickname:opacity-100 group-[.is-nickname-open]/nickname:[transform:none]
                           motion-reduce:transition-none motion-reduce:[transform:none]">
-                          {/* The title face has no quote marks; ProFont supplies them. Its monospaced quotes sit centred in a
-                              wide cell, so the opening one closes in and the closing one clears the italic overhang. */}
-                          <span className="hero__nickname-text"><span className="-me-[0.14em] font-mono">"</span>lvsk<span className="ms-[0.08em] -me-[0.1em] font-mono">"</span></span>
+                          {/* The title face has no quote marks; ProFont supplies them. At full size their contour covered
+                              the italic letters, so they are smaller and raised to the top of the lowercase. */}
+                          <span className="hero__nickname-text"><span className="me-[0.02em] align-[0.4em] font-mono text-[0.6em]">"</span>lvsk<span className="ms-[0.12em] -me-[0.1em] align-[0.4em] font-mono text-[0.6em]">"</span></span>
                           <span className={`hero__nickname-noise ${skeletonOverlay} text-[10px] motion-reduce:hidden`} aria-hidden="true" />
                         </span>
                       </span>

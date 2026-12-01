@@ -1,7 +1,7 @@
 // Seamless 64×64 blue-noise thresholds (void-and-cluster, scripts/build-dither.ts), one byte per 2 CSS pixels.
 // A small tile leaves whole rows without low thresholds, which show as empty lines across sparse gradients.
-const TILE = 64
-const THRESHOLDS = Uint8Array.from(atob(
+export const TILE = 64
+export const THRESHOLDS = Uint8Array.from(atob(
   'BK/gwAz/sBa+PatQ23T2jqx9zk8CYDSn/YkEb+rOUynuoeEu9ZvHT3wkQYnhLH+kbos5wBVr/0iC8AwrTMtbidJPhj94kkxp'
   + 'jgrlG7k/B8RmGDqchLbQDkbVN5UYqIrYPnMEjEYg4jO96KZZBrA+6w/ZXPB+Jq+UMcBl6Kg4tvwsa/Am2sk28tBYmmiJz54x'
   + 'TP+y3Cv0Vn7AXrP2TTFqrxrMXrrWdWGNCWsZ1nnIVZTEJa6dRMxa3RxTnX4YkQ91mbkSp1sCtR96L8T8KF7medaIIW9LEprm'

@@ -5,6 +5,7 @@ import { FieldScene } from './components/FieldScene'
 import { AsciiHero } from './components/AsciiHero'
 import { SceneScroll } from './components/SceneScroll'
 import { OrbitIndex } from './components/OrbitIndex'
+import { PortraitTrail } from './components/PortraitTrail'
 import { work } from './data/work'
 
 type Phase = 'boot' | 'animating' | 'reveal' | 'idle'
@@ -30,6 +31,7 @@ export class Director {
   private hero: AsciiHero
   private navigation: SceneScroll
   private orbit: OrbitIndex
+  private portrait: PortraitTrail
 
   constructor(refs: DirectorRefs) {
     this.refs = refs
@@ -63,6 +65,7 @@ export class Director {
       descend: () => this.navigation.toMeadow(),
       zoomOut: () => this.navigation.toAbout(),
     })
+    this.portrait = new PortraitTrail(refs.about.querySelector<HTMLElement>('.about-portrait__media')!)
   }
 
   private setPhase(phase: Phase): void {
@@ -125,6 +128,7 @@ export class Director {
     this.transition?.kill()
     this.intro?.destroy()
     this.orbit.destroy()
+    this.portrait.destroy()
     this.navigation.destroy()
     this.field.destroy()
     this.hero.destroy()

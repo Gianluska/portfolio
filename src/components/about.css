@@ -166,12 +166,18 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.about-portrait__media img {
+.about-portrait__media :is(img, canvas) {
   grid-area: 1 / 1;
   display: block;
   inline-size: 100%;
   block-size: auto;
   aspect-ratio: 1;
+}
+
+/* PortraitTrail paints the dither back over the photo where the pointer passes. */
+.about-portrait__trail {
+  image-rendering: pixelated;
+  pointer-events: none;
 }
 
 .about-portrait__dither {

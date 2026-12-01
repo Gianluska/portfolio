@@ -68,6 +68,7 @@ export default function AboutSection() {
                 ref={markPortraitLoaded}
                 onLoad={({ currentTarget }) => markPortraitLoaded(currentTarget)}
               />
+              <canvas className="about-portrait__trail" width={256} height={256} aria-hidden="true" />
             </div>
           </figure>
         </article>
