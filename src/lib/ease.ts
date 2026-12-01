@@ -22,6 +22,10 @@ export const overviewCameraEase = CustomEase.create('overviewCamera',
 export const overviewRotationEase = CustomEase.create('overviewRotation',
   'M0,0 C0.16,0 0.42,0.49 0.64,0.80 C0.718,0.91 0.769,0.995 0.835,1.008 C0.886,1.018 0.928,1 1,1')
 
+// The rocket gathers speed, then throttles down, rises a little past its hover and settles.
+export const rocketEase = CustomEase.create('rocket',
+  'M0,0 C0.22,0 0.36,0.30 0.52,0.66 C0.62,0.88 0.72,1.022 0.84,1.016 C0.91,1.012 0.95,1 1,1')
+
 // The same curve as the sunrise: fastest in the first third, then a long approach to rest.
 export const riseEase = (p: number): number => 1 - (1 - p) ** 3 * (1 + 3 * p)
 

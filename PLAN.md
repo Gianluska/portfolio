@@ -1,6 +1,6 @@
 # Portfolio — estado da implementação
 
-Escopo: abertura ASCII, amanhecer 1-bit no campo, subida pelas camadas da atmosfera e índice de experiências em órbita. Direção em `DESIGN.md`.
+Escopo: abertura ASCII, amanhecer 1-bit no campo, subida pelas camadas da atmosfera, experiências em órbita, About Me e Contact. Direção em `DESIGN.md`.
 
 ## Sequência
 
@@ -12,6 +12,8 @@ Escopo: abertura ASCII, amanhecer 1-bit no campo, subida pelas camadas da atmosf
 6. Manter o vento em rajadas e usar a posição horizontal do mouse para revelar a profundidade da cena.
 7. Ao cruzar o limiar do scroll, manter o sol fixo enquanto a câmera sobe pelo campo, nuvens e estratosfera. No sentido oposto, refazer o percurso de volta.
 8. Em órbita, cada passo de scroll, seta, arraste ou swipe gira a Terra até a próxima empresa. O título atual se põe atrás do horizonte e o próximo nasce. Só rolar para cima a partir do primeiro item faz a descida.
+9. Depois da última experiência, girar a Terra até o Brasil e revelar a bio e o retrato.
+10. Ao continuar no fim da bio, colocar a Terra sob o formulário. O foguete sobe à frente do planeta e o calor da chama distorce o título.
 
 ## Arquivos
 

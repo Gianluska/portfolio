@@ -12,6 +12,20 @@ export const smooth = (x: number): number => {
 /** How far the scene clears behind the About text during the zoom out; it leads the texts' rise. */
 export const aboutReveal = (overview: number): number => smooth((overview - 0.34) / 0.53)
 
+export const span = (value: number, [from, to]: readonly [number, number]): number =>
+  Math.min(1, Math.max(0, (value - from) / (to - from)))
+
+/**
+ * Shares of the About → Contact progress. The About texts leave first, the globe settles below the
+ * frame, then the rocket climbs from behind it while the title and the form rise.
+ */
+export const CONTACT_GLOBE = [0.06, 0.58] as const
+export const CONTACT_ROCKET = [CONTACT_GLOBE[1], 0.95] as const
+export const CONTACT_TITLE_START = 0.76
+
+/** How far the About texts and their clearing have left for Contact. */
+export const aboutLeave = (contact: number): number => smooth(contact / 0.3)
+
 export function grain(x: number, y: number): number {
   let bits = Math.imul(x, 374761393) ^ Math.imul(y, 668265263)
   bits = Math.imul(bits ^ (bits >>> 13), 1274126177)

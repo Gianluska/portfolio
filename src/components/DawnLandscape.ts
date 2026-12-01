@@ -2,6 +2,7 @@ import { cameraTravel, grain, HORIZON, smooth, SUN_AT_REST, SUN_DEPTH, sunRadius
 import { ValleyBackdrop } from './ValleyBackdrop'
 import { UpperAtmosphere } from './UpperAtmosphere'
 import type { EarthGlobe } from './EarthGlobe'
+import type { ContactRocket } from './ContactRocket'
 
 function noise(x: number, y: number, period: number): number {
   const ix = Math.floor(x), iy = Math.floor(y)
@@ -164,8 +165,8 @@ export class DawnLandscape {
   private h = 1
   private sunRadius = 1
 
-  constructor(globe: EarthGlobe) {
-    this.atmosphere = new UpperAtmosphere(globe)
+  constructor(globe: EarthGlobe, rocket: ContactRocket) {
+    this.atmosphere = new UpperAtmosphere(globe, rocket)
     this.glow.width = this.glow.height = 96
     const ctx = this.glow.getContext('2d')!
     const halo = ctx.createRadialGradient(48, 48, 0, 48, 48, 48)
@@ -232,7 +233,7 @@ export class DawnLandscape {
   draw(
     ctx: CanvasRenderingContext2D, rise: number, time: number, camera: number, altitude: number,
     groundOffset: number, launchGlow: number, launchProgress: number, orbitTurn: number,
-    overview: number, overviewRotation: number, pointerTurn: number,
+    overview: number, overviewRotation: number, pointerTurn: number, contact: number, contactRotation: number,
   ): number {
     const { w, h, sunRadius: radius } = this
     const horizon = Math.round(HORIZON * ctx.canvas.height) * h / ctx.canvas.height
@@ -247,7 +248,7 @@ export class DawnLandscape {
     ctx.fillStyle = '#000'
     ctx.fillRect(0, 0, w, h)
     if (spill === 0) return elevation
-    this.atmosphere.draw(ctx, altitude, time, orbitTurn, overview, overviewRotation, pointerTurn)
+    this.atmosphere.draw(ctx, altitude, time, orbitTurn, overview, overviewRotation, pointerTurn, contact, contactRotation)
     const sunOpacity = 1 - smooth(overview / 0.46)
     if (sunOpacity === 0) return elevation
 

@@ -1,5 +1,5 @@
 import { drawEarthLimb } from './EarthLimb'
-import { smooth } from './SceneGeometry'
+import { CONTACT_GLOBE, smooth, span } from './SceneGeometry'
 import { overviewCameraEase } from '../lib/ease'
 
 const GLOBE_RASTER = 400
@@ -18,6 +18,10 @@ const ABOUT_LONGITUDE = degrees(-36)
 const SANTA_CATARINA_LATITUDE = degrees(-27.25)
 const SANTA_CATARINA_LONGITUDE = degrees(-50.5)
 const ORBIT_LONGITUDE = SANTA_CATARINA_LONGITUDE + Math.PI
+/** For Contact the globe turns on past Brazil as it sinks below the form. */
+const CONTACT_TURN = degrees(-64)
+/** Below the form the relief steps back toward the orbit's quieter density. */
+const CONTACT_RELIEF_INK = 0.62
 const viewSin = Math.sin(VIEW_LATITUDE), viewCos = Math.cos(VIEW_LATITUDE)
 
 /** Raycast a unit sphere once; subsequent frames change only which meridian each ray samples. */
@@ -79,6 +83,8 @@ class ReliefSphere {
   }
 }
 
+const same = (a: DOMRect, b: DOMRect): boolean => a.x === b.x && a.y === b.y && a.width === b.width
+
 /** One globe supplies the horizon, the turning relief, and the view from farther out. */
 export class EarthGlobe {
   private readonly relief = new Image()
@@ -88,13 +94,20 @@ export class EarthGlobe {
   private pinX = Number.NaN
   private pinY = Number.NaN
   private bounds: DOMRect
+  private contactBounds: DOMRect
 
-  constructor(private readonly anchor: HTMLElement, private readonly invalidate: () => void) {
+  constructor(
+    private readonly anchor: HTMLElement,
+    private readonly contactAnchor: HTMLElement,
+    private readonly invalidate: () => void,
+  ) {
     this.bounds = anchor.getBoundingClientRect()
+    this.contactBounds = contactAnchor.getBoundingClientRect()
     this.pin = anchor.querySelector<HTMLElement>('.earth-pin')!
     this.pin.hidden = true
     this.observer = new ResizeObserver(this.measure)
     this.observer.observe(anchor)
+    this.observer.observe(contactAnchor)
     this.relief.onload = () => {
       const atlas = document.createElement('canvas')
       atlas.width = this.relief.naturalWidth
@@ -109,14 +122,17 @@ export class EarthGlobe {
 
   measure = (): void => {
     const next = this.anchor.getBoundingClientRect()
-    if (next.x === this.bounds.x && next.y === this.bounds.y && next.width === this.bounds.width) return
+    const contact = this.contactAnchor.getBoundingClientRect()
+    if (same(next, this.bounds) && same(contact, this.contactBounds)) return
     this.bounds = next
+    this.contactBounds = contact
     this.invalidate()
   }
 
   draw(
     ctx: CanvasRenderingContext2D, width: number, height: number, rim: number, depth: number,
     closeRadius: number, opacity: number, progress: number, rotation: number, orbitTurn: number, pointerTurn: number,
+    contact: number, contactRotation: number,
   ): void {
     const target = this.bounds
     const farRadius = target.width / 2
@@ -124,10 +140,20 @@ export class EarthGlobe {
     const phase = travel / (FRAMING_END - OVERVIEW_START)
     const framing = phase === 0 ? 0 : phase >= 1 ? 1 : overviewCameraEase(phase)
     const start = ORBIT_LONGITUDE + orbitTurn
-    const longitude = start + (ABOUT_LONGITUDE - start) * rotation + pointerTurn
-    const radius = framing === 0 ? closeRadius : closeRadius * (farRadius / closeRadius) ** framing
-    const x = width / 2 + (target.left + farRadius - width / 2) * framing
-    const y = rim + (target.top - rim) * framing + radius
+    const longitude = start + (ABOUT_LONGITUDE - start) * rotation + CONTACT_TURN * contactRotation + pointerTurn
+    let radius = framing === 0 ? closeRadius : closeRadius * (farRadius / closeRadius) ** framing
+    let x = width / 2 + (target.left + farRadius - width / 2) * framing
+    let y = rim + (target.top - rim) * framing + radius
+    // From the About framing the camera swings the globe under the frame, its limb a little below the form.
+    const lower = this.contactBounds.width > 0 ? overviewCameraEase(span(contact, CONTACT_GLOBE)) : 0
+    if (lower > 0) {
+      const below = this.contactBounds
+      const nearRadius = below.width / 2
+      const cx = x, top = y - radius
+      radius *= (nearRadius / radius) ** lower
+      x = cx + (below.left + nearRadius - cx) * lower
+      y = top + (below.top - top) * lower + radius
+    }
     if (travel > 0 && progress >= FOCUS_START) {
       const meridian = SANTA_CATARINA_LONGITUDE - longitude
       const north = Math.sin(SANTA_CATARINA_LATITUDE)
@@ -152,7 +178,7 @@ export class EarthGlobe {
     if (this.sphere) {
       this.sphere.turn(longitude)
       // Fill the relief early so the final rotation never changes the dither's density.
-      const fill = smooth(progress / RELIEF_FILL_END)
+      const fill = smooth(progress / RELIEF_FILL_END) * (1 - (1 - CONTACT_RELIEF_INK) * lower)
       ctx.globalAlpha = opacity * (ORBIT_RELIEF_INK + (1 - ORBIT_RELIEF_INK) * fill)
       ctx.drawImage(this.sphere.canvas, x - radius, y - radius, 2 * radius, 2 * radius)
       ctx.globalAlpha = opacity

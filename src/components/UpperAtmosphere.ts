@@ -1,5 +1,6 @@
 import { EARTH_BEARING, earthLimbRadius, earthViewSpan, grain, limbAt, limbDrop, smooth } from './SceneGeometry'
 import type { EarthGlobe } from './EarthGlobe'
+import type { ContactRocket } from './ContactRocket'
 import { OrbitalClouds } from './OrbitalClouds'
 
 const LIMB_START = 0.34
@@ -31,7 +32,7 @@ export class UpperAtmosphere {
   private height = 0
   private viewSpan = 1
 
-  constructor(private readonly globe: EarthGlobe) {}
+  constructor(private readonly globe: EarthGlobe, private readonly rocket: ContactRocket) {}
 
   resize(width: number, height: number): void {
     this.width = width
@@ -59,7 +60,7 @@ export class UpperAtmosphere {
 
   draw(
     ctx: CanvasRenderingContext2D, altitude: number, time: number, orbitTurn: number,
-    overview: number, overviewRotation: number, pointerTurn: number,
+    overview: number, overviewRotation: number, pointerTurn: number, contact: number, contactRotation: number,
   ): void {
     if (altitude <= LIMB_START) return
     const w = this.width, h = this.height
@@ -68,7 +69,8 @@ export class UpperAtmosphere {
     const { rim, depth } = limbAt(altitude, h)
     const radius = earthLimbRadius(h, depth)
     const air = smooth((altitude - LIMB_START) / 0.40)
-    this.globe.draw(ctx, w, h, rim, depth, radius, air, overview, overviewRotation, orbitTurn, pointerTurn)
+    this.globe.draw(ctx, w, h, rim, depth, radius, air, overview, overviewRotation, orbitTurn, pointerTurn,
+      contact, contactRotation)
 
     // These close-up cloud layers thin out as the field of view opens up.
     const currentLight = air * smooth((altitude - 0.55) / 0.35) * (1 - smooth(overview / 0.25))
@@ -79,6 +81,7 @@ export class UpperAtmosphere {
       this.drawCurrents(ctx, rim, depth, radius, currentLight, time, turn)
     }
     ctx.globalAlpha = 1
+    this.rocket.draw(ctx)
   }
 
   private drawStars(ctx: CanvasRenderingContext2D, lift: number, opacity: number, time: number): void {

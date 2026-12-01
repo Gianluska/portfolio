@@ -2,7 +2,7 @@
   --earth-radius: max(61vw, 97dvh);
   --earth-bottom: max(94dvh, calc(var(--earth-radius) * 0.64 + 36px));
   --about-edge: max(var(--spacing-page), env(safe-area-inset-left), env(safe-area-inset-right));
-  --about-bottom: max(42px, env(safe-area-inset-bottom));
+  --about-bottom: max(72px, calc(env(safe-area-inset-bottom) + 60px));
 
   position: fixed;
   inset: 0;
@@ -27,6 +27,19 @@
   z-index: 2;
   inset-block-start: max(12px, env(safe-area-inset-top));
   inset-inline-start: var(--about-edge);
+}
+
+/* Closes the page: below the bio, wherever the text ends. */
+.about-next {
+  position: absolute;
+  inset-block-end: max(12px, env(safe-area-inset-bottom));
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: fit-content;
+}
+
+.about-return,
+.about-next {
   display: flex;
   align-items: center;
   gap: 0.6em;
@@ -40,13 +53,15 @@
   cursor: pointer;
 }
 
-.about-return:focus-visible {
+.about-return:focus-visible,
+.about-next:focus-visible {
   outline: 1px solid currentColor;
   outline-offset: 4px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .about-return:hover {
+  .about-return:hover,
+  .about-next:hover {
     text-decoration: underline;
     text-underline-offset: 0.24em;
   }
@@ -242,7 +257,8 @@
 }
 
 /* On a clean background, the shared scene-button contour and halo would only soften the glyphs. */
-.about-return {
+.about-return,
+.about-next {
   --scene-clearing-pad: 6px;
   --scene-clearing-feather: 28px;
   text-shadow: none;

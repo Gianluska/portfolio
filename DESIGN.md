@@ -76,6 +76,12 @@ Ao continuar depois da última empresa ou usar **About me** de qualquer experiê
 
 O recuo dura 3,6 s e a volta à órbita leva 1,9 s. O zoom não balança. Na chegada a Santa Catarina, a rotação passa ligeiramente do ponto final e assenta em um único rebote suave. A volta à órbita desacelera sem rebote. O pin acompanha Santa Catarina no mapa. A bio e o retrato entram em sequência; a foto ganha cor nos instantes finais.
 
+## Contact
+
+No fim do About, a rolagem, o gesto de deslizar ou o botão **Contact** levam à última cena. A bio sobe enquanto perde opacidade e o retrato some em dither. A Terra gira até ocupar a base da tela, sem o sol. Depois que o globo assenta, o foguete sobe na vertical à frente do planeta e para centralizado no alto, com a chama baixa. A pluma se espalha e distorce de leve uma faixa ampla de **Get in touch**, na mesma Windraw dos outros títulos. O formulário fica entre o título e o globo.
+
+**Back to about** refaz o percurso e preserva a posição de leitura. Com movimento reduzido, a troca é direta e o título não oscila. Sem WebGL, o título continua legível sem distorção.
+
 ## Movimento reduzido
 
 A logo permanece estática. A cena mostra o sol já alto e alterna diretamente entre campo e espaço, sem preparação, voo nem paralaxe. Em órbita, a troca de empresa é instantânea, sem giro animado, pulso, poente ou nascente. Ocultar a aba pausa a animação; desmontar cancela o frame e remove os listeners.

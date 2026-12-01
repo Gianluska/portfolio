@@ -3,6 +3,7 @@ import { Director } from './director'
 import { glyphs } from './data/glyphs'
 import { work } from './data/work'
 import AboutSection from './components/AboutSection'
+import ContactSection from './components/ContactSection'
 
 const heroLine = 'hero__line relative block w-full'
 const skeletonOverlay = 'absolute inset-0 overflow-hidden [--ars-radius:0px] [clip-path:inset(0_100%_0_0)] text-left leading-none font-ascii font-normal [&_:is(.ars,.ars-block)]:size-full'
@@ -38,6 +39,7 @@ export default function App() {
         meadow: $('.meadow-view'),
         space: $('.space-view'),
         about: $('.about-view'),
+        contact: $('.contact-view'),
         tiltButton: el.querySelector<HTMLButtonElement>('.tilt-button')!,
       },
     )
@@ -155,6 +157,7 @@ export default function App() {
           </nav>
         </section>
         <AboutSection />
+        <ContactSection />
       </main>
       <button type="button" className={`${sceneAction} tilt-button fixed top-[max(8px,env(safe-area-inset-top))] right-[max(8px,env(safe-area-inset-right))] z-4 bg-scene ring-1 ring-scene-ink/35 ring-inset [&[hidden]]:hidden`} hidden>
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true">

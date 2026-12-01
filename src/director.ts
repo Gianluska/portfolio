@@ -6,6 +6,7 @@ import { AsciiHero } from './components/AsciiHero'
 import { SceneScroll } from './components/SceneScroll'
 import { OrbitIndex } from './components/OrbitIndex'
 import { PortraitTrail } from './components/PortraitTrail'
+import type { HeatTitle } from './components/HeatTitle'
 import { work } from './data/work'
 
 type Phase = 'boot' | 'animating' | 'reveal' | 'idle'
@@ -18,6 +19,7 @@ interface DirectorRefs {
   meadow: HTMLElement
   space: HTMLElement
   about: HTMLElement
+  contact: HTMLElement
   tiltButton: HTMLButtonElement
 }
 
@@ -32,6 +34,8 @@ export class Director {
   private navigation: SceneScroll
   private orbit: OrbitIndex
   private portrait: PortraitTrail
+  private heatTitle: HeatTitle | null = null
+  private heatRequested = false
 
   constructor(refs: DirectorRefs) {
     this.refs = refs
@@ -39,18 +43,24 @@ export class Director {
     this.field = new FieldScene(
       refs.field,
       () => { void this.hero.start() },
-      (altitude, settled, launch, overview) => {
-        this.navigation.paint(altitude, settled, launch, overview)
+      (altitude, settled, launch, overview, contact) => {
+        this.navigation.paint(altitude, settled, launch, overview, contact)
         this.orbit.paint(altitude, settled && overview === 0)
       },
       refs.about.querySelector<HTMLElement>('.earth-anchor')!,
       refs.tiltButton,
       refs.about,
+      refs.contact,
+      (exhaust, time) => {
+        if (!this.heatRequested) void this.loadHeatTitle()
+        this.heatTitle?.paint(exhaust, time)
+      },
     )
     this.navigation = new SceneScroll(
       refs.meadow,
       refs.space,
       refs.about,
+      refs.contact,
       (inSpace) => this.field.setDestination(inSpace),
       // The orbit's work sets first; only then does the camera pull back to the globe.
       (zoomedOut) => {
@@ -59,6 +69,10 @@ export class Director {
         this.field.setOverview(false)
       },
       (visible) => this.hero.setActive(visible),
+      (open) => {
+        if (open && !matchMedia('(prefers-reduced-motion: reduce)').matches) void this.loadHeatTitle()
+        this.field.setContact(open)
+      },
     )
     this.orbit = new OrbitIndex(refs.space, work, {
       turn: (radians) => this.field.setOrbitTurn(radians),
@@ -66,6 +80,22 @@ export class Director {
       zoomOut: () => this.navigation.toAbout(),
     })
     this.portrait = new PortraitTrail(refs.about.querySelector<HTMLElement>('.about-portrait__media')!)
+  }
+
+  private async loadHeatTitle(): Promise<void> {
+    if (this.heatRequested) return
+    this.heatRequested = true
+    try {
+      // This optional WebGL2 renderer must stay out of the intro and the reduced-motion path.
+      const { HeatTitle } = await import('./components/HeatTitle')
+      if (this.destroyed) return
+      const heading = this.refs.contact.querySelector<HTMLElement>('.contact-title')!
+      const heatTitle = await HeatTitle.create(heading)
+      if (this.destroyed) heatTitle?.destroy()
+      else this.heatTitle = heatTitle
+    } catch {
+      // The real heading stays visible if WebGL, the optional chunk, or the title font fails to load.
+    }
   }
 
   private setPhase(phase: Phase): void {
@@ -131,6 +161,7 @@ export class Director {
     this.portrait.destroy()
     this.navigation.destroy()
     this.field.destroy()
+    this.heatTitle?.destroy()
     this.hero.destroy()
   }
 }

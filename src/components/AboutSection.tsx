@@ -1,3 +1,4 @@
+import { contact } from '../data/contact'
 import './about.css'
 
 function markPortraitLoaded(image: HTMLImageElement | null) {
@@ -43,7 +44,7 @@ export default function AboutSection() {
               </a> for the web.
             </p>
             <p className="about-contact">
-              <a className="scene-link" href="https://www.linkedin.com/in/gianluccaclaudino/" target="_blank" rel="noopener">
+              <a className="scene-link" href={contact.linkedIn} target="_blank" rel="noopener">
                 Get in touch on LinkedIn{'\u00a0'}<span className="scene-link__arrow" aria-hidden="true">↗</span>
               </a>
             </p>
@@ -72,6 +73,12 @@ export default function AboutSection() {
             </div>
           </figure>
         </article>
+        <button type="button" className="about-next scene-button" data-scene-clearing>
+          Contact
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M6 1v9M2 6l4 4 4-4" fill="none" stroke="currentColor" />
+          </svg>
+        </button>
       </div>
     </section>
   )

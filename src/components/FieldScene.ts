@@ -4,7 +4,8 @@ import { WindMeadow } from './WindMeadow'
 import { EarthGlobe } from './EarthGlobe'
 import { TiltInput } from './TiltInput'
 import { ReadingClearing } from './ReadingClearing'
-import { aboutReveal, cameraTravel, HORIZON, PARALLAX_GAIN, smooth } from './SceneGeometry'
+import { ContactRocket, type Exhaust } from './ContactRocket'
+import { aboutLeave, aboutReveal, cameraTravel, CONTACT_GLOBE, CONTACT_TITLE_START, HORIZON, PARALLAX_GAIN, smooth, span } from './SceneGeometry'
 import { flightEase, overviewRotationEase } from '../lib/ease'
 
 const SUNRISE = 3.04
@@ -15,6 +16,8 @@ const ASCENT_SECONDS = 3.5
 const DESCENT_SECONDS = 2.4
 const TO_ABOUT_SECONDS = 3.6
 const TO_ORBIT_SECONDS = 1.9
+const TO_CONTACT_SECONDS = 4.6
+const TO_ABOUT_SECONDS_FROM_CONTACT = 2.6
 const ROTATION_CUE = 0.04
 const MAX_EARTH_TURN = Math.PI / 90
 const GROUND_TRAVEL = 2.65
@@ -25,9 +28,9 @@ const LAUNCH_RECOVERY_SECONDS = 0.58
 
 const launchGlowAt = (cue: number): number => smooth((cue - 0.04) / 0.40) * (1 - smooth((cue - 0.44) / 0.49))
 
-type FieldState = 'waiting' | 'sunrise' | 'daylight' | 'still' | 'launch' | 'flight' | 'space' | 'about'
+type FieldState = 'waiting' | 'sunrise' | 'daylight' | 'still' | 'launch' | 'flight' | 'space' | 'about' | 'contact'
 
-/** One clock for the sunrise, wind and the camera's three views. */
+/** One clock for the sunrise, wind and camera travel. */
 export class FieldScene {
   private readonly palette: CanvasPalette
   private readonly globe: EarthGlobe
@@ -35,6 +38,7 @@ export class FieldScene {
   private readonly tilt: TiltInput
   private readonly meadow = new WindMeadow()
   private readonly clearing: ReadingClearing
+  private readonly rocket: ContactRocket
   private readonly motion = matchMedia('(prefers-reduced-motion: reduce)')
   private readonly observer = new ResizeObserver(() => this.resize())
   private width = 0
@@ -75,22 +79,34 @@ export class FieldScene {
   private carryVelocity = 0
   private orbitTurn = 0
   private paintedTurn = 0
+  private contact = 0
+  private contactTarget = 0
+  private contactOrigin = 0
+  private contactRotation = 0
+  private contactRotationOrigin = 0
+  private paintedContact = -1
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly onHeroReady: () => void,
-    private readonly onView: (altitude: number, settled: boolean, launch: number, overview: number) => void,
+    private readonly onView: (altitude: number, settled: boolean, launch: number, overview: number, contact: number) => void,
     globeAnchor: HTMLElement,
     tiltButton: HTMLButtonElement,
     readingView: HTMLElement,
+    private readonly contactView: HTMLElement,
+    private readonly onContactFrame: (exhaust: Exhaust, time: number) => void,
   ) {
     this.palette = new CanvasPalette(canvas)
-    this.globe = new EarthGlobe(globeAnchor, () => {
+    const contactGround = contactView.querySelector<HTMLElement>('.contact-earth-anchor')!
+    this.globe = new EarthGlobe(globeAnchor, contactGround, () => {
       if (this.started && this.altitude === 1 && this.motion.matches) this.draw()
     })
-    this.sky = new DawnLandscape(this.globe)
+    this.rocket = new ContactRocket(contactView.querySelector<HTMLElement>('.contact-rocket')!)
+    this.sky = new DawnLandscape(this.globe, this.rocket)
     this.tilt = new TiltInput(tiltButton)
     this.clearing = new ReadingClearing(readingView, this.readingMoved)
+    // The rocket hovers over the title, so it follows the Contact text when that scrolls.
+    contactView.addEventListener('scroll', this.contactMoved, { passive: true })
     this.motion.addEventListener('change', this.motionChange)
     document.addEventListener('visibilitychange', this.visibilityChange)
     window.addEventListener('pointermove', this.pointerMove, { passive: true })
@@ -136,6 +152,20 @@ export class FieldScene {
     this.nextPaint = 0
     if (this.motion.matches) {
       this.overviewRotation = this.overview = this.overviewTarget
+      this.draw()
+    } else this.resume()
+  }
+
+  /** Moves on from About: the globe sinks below the frame and the rocket climbs above the form. */
+  setContact(open: boolean): void {
+    if (this.contactTarget === +open) return
+    this.contactOrigin = this.contact
+    this.contactRotationOrigin = this.contactRotation
+    this.contactTarget = +open
+    this.paintedContact = -1
+    this.nextPaint = 0
+    if (this.motion.matches) {
+      this.contactRotation = this.contact = this.contactTarget
       this.draw()
     } else this.resume()
   }
@@ -232,17 +262,19 @@ export class FieldScene {
     const altitude = this.altitude
     const flying = !this.launchArmed && this.clock > SUNRISE && this.flightTime < this.flightDuration
     const grounded = !flying && altitude === 0
-    this.setState(this.overview === 1 ? 'about'
+    this.setState(this.contact > 0 ? 'contact' : this.overview === 1 ? 'about'
       : this.launchArmed && this.launchProgress > 0 ? 'launch' : flying ? 'flight' : altitude === 1 ? 'space'
         : still ? 'still' : progress < 1 ? 'sunrise' : 'daylight')
-    const settled = !flying && this.flightTime >= this.flightDuration && this.launchProgress === 0 && this.overview === this.overviewTarget
+    const settled = !flying && this.flightTime >= this.flightDuration && this.launchProgress === 0
+      && this.overview === this.overviewTarget && this.contact === this.contactTarget
     if (this.paintedAltitude !== altitude || this.paintedSettled !== settled || this.paintedLaunch !== this.launchProgress
-      || this.paintedOverview !== this.overview) {
+      || this.paintedOverview !== this.overview || this.paintedContact !== this.contact) {
       this.paintedAltitude = altitude
       this.paintedSettled = settled
       this.paintedLaunch = this.launchProgress
       this.paintedOverview = this.overview
-      this.onView(altitude, settled, this.launchProgress, this.overview)
+      this.paintedContact = this.contact
+      this.onView(altitude, settled, this.launchProgress, this.overview, this.contact)
     }
     // A moving horizon invalidates the cached foreground in both directions.
     const reuseGround = grounded && this.sceneryPainted
@@ -259,8 +291,10 @@ export class FieldScene {
     const time = still ? 0 : this.clock
     const steerTurn = still ? 0 : this.earthSteer * MAX_EARTH_TURN
     this.paintedTurn = this.orbitTurn
+    this.rocket.update(this.contact, time, this.height)
     const elevation = this.sky.draw(ctx, rise, time, camera, altitude, groundOffset,
-      this.launchGlow, this.launchProgress, this.orbitTurn, this.overview, this.overviewRotation, steerTurn)
+      this.launchGlow, this.launchProgress, this.orbitTurn, this.overview, this.overviewRotation, steerTurn,
+      this.contact, this.contactRotation)
     if (groundOffset + this.height * (HORIZON - 0.1) < this.height) {
       if (!grounded) {
         ctx.save()
@@ -270,11 +304,12 @@ export class FieldScene {
       if (!grounded) ctx.restore()
     }
     if (reuseGround) ctx.restore()
-    const clearing = this.clearing.active ? aboutReveal(this.overview) : 0
+    const clearing = this.clearing.active ? aboutReveal(this.overview) * (1 - aboutLeave(this.contact)) : 0
     const cores = clearing > 0 ? this.clearing.darken(ctx, this.canvas.width / this.width, clearing) : []
     this.palette.present(bottom)
     // Blue-noise cells with a zero threshold stay lit even on black; settled text gets none of them.
     if (clearing === 1) for (const core of cores) this.palette.clear(...core)
+    if (!still && this.contact > CONTACT_TITLE_START) this.onContactFrame(this.rocket.exhaust, time)
     this.sceneryPainted = grounded && progress === 1
     // Reveal the title once the light has reached the foreground.
     if (!this.heroStarted && progress >= 0.8) {
@@ -309,6 +344,9 @@ export class FieldScene {
         const rotation = this.overviewTarget === 1 ? overviewRotationEase(phase) : smooth(phase)
         this.overviewRotation = this.rotationOrigin + (this.overviewTarget - this.rotationOrigin) * rotation
       }
+      if (landed && this.altitude === 1 && this.overview === 1 && this.contact !== this.contactTarget) {
+        this.advanceContact(dt)
+      }
       const position = this.mousePosition ?? this.tilt.position
       // Keep small motions near center calmer than the sweep toward the edges.
       const steer = position * (STEER_CENTER_GAIN + (1 - STEER_CENTER_GAIN) * position * position)
@@ -327,13 +365,28 @@ export class FieldScene {
     if (now >= this.nextPaint - 0.5) {
       // Turning the planet borrows the full frame rate until it settles.
       const resting = this.paintedTurn === this.orbitTurn && this.paintedOverview === this.overview
-      const interval = (this.state === 'space' || this.state === 'about') && this.destination === 1 && resting
+        && this.paintedContact === this.contact
+      const interval = (this.state === 'space' || this.state === 'about' || this.state === 'contact')
+        && this.destination === 1 && resting
         ? ORBIT_FRAME_TIME : FRAME_TIME
       this.nextPaint = this.nextPaint === 0 ? now + interval
         : this.nextPaint + (1 + Math.floor((now - this.nextPaint + 0.5) / interval)) * interval
       this.draw()
     }
     this.resume()
+  }
+
+  private advanceContact(dt: number): void {
+    const target = this.contactTarget
+    const remaining = target - this.contact
+    const duration = target === 1 ? TO_CONTACT_SECONDS : TO_ABOUT_SECONDS_FROM_CONTACT
+    this.contact += Math.sign(remaining) * Math.min(Math.abs(remaining), dt / duration)
+    // The turn has its own share of the progress; a reversal eases on from wherever it stands.
+    const window = span(this.contact, CONTACT_GLOBE), from = span(this.contactOrigin, CONTACT_GLOBE)
+    const room = target === 1 ? 1 - from : from
+    const phase = room <= 0 ? 1 : Math.min(1, Math.abs(window - from) / room)
+    const rotation = target === 1 ? overviewRotationEase(phase) : smooth(phase)
+    this.contactRotation = this.contactRotationOrigin + (target - this.contactRotationOrigin) * rotation
   }
 
   private resume(): void {
@@ -359,6 +412,18 @@ export class FieldScene {
   /** Scrolling the About text moves its clearing, which cannot wait for the 30 fps resting cadence. */
   private readingMoved = (): void => {
     if (!this.started || this.overview === 0 || !this.clearing.active) return
+    if (!this.motion.matches) {
+      this.nextPaint = 0
+      return this.resume()
+    }
+    this.stillFrame ||= requestAnimationFrame(() => {
+      this.stillFrame = 0
+      if (!this.destroyed) this.draw()
+    })
+  }
+
+  private contactMoved = (): void => {
+    if (!this.started || this.contact === 0) return
     if (!this.motion.matches) {
       this.nextPaint = 0
       return this.resume()
@@ -396,6 +461,7 @@ export class FieldScene {
     if (this.motion.matches) {
       this.skipFlight()
       this.overviewRotation = this.overview = this.overviewTarget
+      this.contactRotation = this.contact = this.contactTarget
     }
     this.draw()
     this.resume()
@@ -406,6 +472,7 @@ export class FieldScene {
     this.stop()
     cancelAnimationFrame(this.stillFrame)
     this.clearing.destroy()
+    this.contactView.removeEventListener('scroll', this.contactMoved)
     this.observer.disconnect()
     this.globe.destroy()
     this.tilt.destroy()
