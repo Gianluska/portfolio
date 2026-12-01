@@ -82,7 +82,7 @@ No fim do About, a rolagem, o gesto de deslizar ou o botão **Contact** levam à
 
 **Back to about** refaz o percurso e preserva a posição de leitura. Com movimento reduzido, a troca é direta e o título não oscila. Sem WebGL, o título continua legível sem distorção.
 
-Quando o envio é confirmado, o botão mostra **Sent** com um check, e o foguete acelera para fora da tela. A distorção para depois que ele sai. Com movimento reduzido, o foguete some sem decolar. Editar uma nova mensagem restaura **Send** e o foguete.
+Quando o envio é confirmado, o botão mostra **Sent** com um check, e o foguete acelera para fora da tela. A distorção para depois que ele sai. Ao editar uma nova mensagem, o botão volta a **Send** e outro foguete sobe desde a base, à frente do globo, assim que o anterior sai. Com movimento reduzido, o foguete some e volta sem se deslocar.
 
 ## Movimento reduzido
 

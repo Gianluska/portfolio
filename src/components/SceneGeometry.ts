@@ -17,7 +17,7 @@ export const span = (value: number, [from, to]: readonly [number, number]): numb
 
 /**
  * Shares of the About → Contact progress. The About texts leave first, the globe settles below the
- * frame, then the rocket climbs from behind it while the title and the form rise.
+ * frame, then the rocket climbs in front of it while the title and the form rise.
  */
 export const CONTACT_GLOBE = [0.06, 0.58] as const
 export const CONTACT_ROCKET = [CONTACT_GLOBE[1], 0.95] as const

@@ -5,6 +5,10 @@ import { rocketEase } from '../lib/ease'
 const LENGTH = 5.75
 const HOVER_FROM = 0.82
 const MAX_THRUST = 2.5
+const DEPARTURE_SECONDS = 0.95
+const REPLACEMENT_SECONDS = 1.25
+
+type RocketPhase = 'hovering' | 'departing' | 'away' | 'arriving'
 
 /** The nozzle's position and thrust, for the title's heat shimmer. */
 export interface Exhaust {
@@ -31,34 +35,69 @@ export class ContactRocket {
   readonly exhaust: Exhaust = { x: 0, y: 0, bell: 0, thrust: 0 }
   private visible = false
   private time = 0
+  private phase: RocketPhase = 'hovering'
+  private flightStarted = 0
+  private pendingFlights = 0
+  private sent = false
 
   constructor(private readonly anchor: HTMLElement) {}
 
-  update(contact: number, time: number, height: number, departure: number): void {
-    const p = span(contact, CONTACT_ROCKET)
-    this.visible = p > 0 && departure < 1
-    this.time = time
+  setSent(sent: boolean): void {
+    if (sent === this.sent) return
+    // Confirmation and the next draft alternate: finish each flight before playing the next.
+    this.sent = sent
+    this.pendingFlights++
+  }
+
+  update(contact: number, clock: number, height: number, still: boolean): void {
+    const entrance = span(contact, CONTACT_ROCKET)
+    if (still || contact === 0) {
+      this.phase = this.sent ? 'away' : 'hovering'
+      this.pendingFlights = 0
+    } else this.advanceFlights(clock, entrance === 1)
+
+    const elapsed = clock - this.flightStarted
+    const p = this.phase === 'arriving' ? Math.min(entrance, elapsed / REPLACEMENT_SECONDS) : entrance
+    this.visible = p > 0 && this.phase !== 'away'
+    const time = this.time = still ? 0 : clock
     if (!this.visible) {
       this.exhaust.thrust = 0
       return
     }
+    const climb = this.phase === 'departing' ? 1 : p
     const rest = this.anchor.getBoundingClientRect()
     const bell = rest.width
     // Start with the nose below the viewport; the whole hull passes in front of the limb.
     const start = height + LENGTH * bell
-    const hover = smooth((p - HOVER_FROM) / (1 - HOVER_FROM))
+    const hover = smooth((climb - HOVER_FROM) / (1 - HOVER_FROM))
     const bob = hover * bell * (0.022 * Math.sin(time * 1.1) + 0.011 * Math.sin(time * 2.3 + 1))
-    const boost = smooth(p / 0.12) * (1 - smooth((p - 0.5) / 0.4))
+    const boost = smooth(climb / 0.12) * (1 - smooth((climb - 0.5) / 0.4))
     const exhaust = this.exhaust
     exhaust.x = rest.left + bell / 2
-    exhaust.y = start + (rest.top - start) * rocketEase(p) + bob
+    exhaust.y = start + (rest.top - start) * rocketEase(climb) + bob
     exhaust.bell = bell
-    exhaust.thrust = smooth(p / 0.05) * (1 + (MAX_THRUST - 1) * boost)
-    if (departure > 0) {
+    exhaust.thrust = smooth(climb / 0.05) * (1 + (MAX_THRUST - 1) * boost)
+    if (this.phase === 'departing') {
+      const departure = elapsed / DEPARTURE_SECONDS
       exhaust.thrust += (MAX_THRUST - exhaust.thrust) * smooth(departure / 0.2)
       // Accelerate upward from the current hover until even the longest plume clears the frame.
       exhaust.y += Math.min(0, -4 * bell - exhaust.y) * departure ** 2
     }
+  }
+
+  private advanceFlights(clock: number, framed: boolean): void {
+    const elapsed = clock - this.flightStarted
+    if (this.phase === 'departing') {
+      if (elapsed < DEPARTURE_SECONDS) return
+      this.phase = 'away'
+    } else if (this.phase === 'arriving') {
+      if (elapsed < REPLACEMENT_SECONDS) return
+      this.phase = 'hovering'
+    }
+    if (!framed || this.pendingFlights === 0) return
+    this.pendingFlights--
+    this.phase = this.phase === 'away' ? 'arriving' : 'departing'
+    this.flightStarted = clock
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
