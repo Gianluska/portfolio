@@ -26,6 +26,7 @@ function ScrollArrow({ up = false }: { up?: boolean }) {
 
 export default function App() {
   const root = useRef<HTMLDivElement>(null)
+  const scene = useRef<Director>(null)
 
   useEffect(() => {
     const el = root.current!
@@ -43,8 +44,12 @@ export default function App() {
         tiltButton: el.querySelector<HTMLButtonElement>('.tilt-button')!,
       },
     )
+    scene.current = director
     director.run()
-    return () => director.destroy()
+    return () => {
+      scene.current = null
+      director.destroy()
+    }
   }, [])
 
   return (
@@ -157,7 +162,7 @@ export default function App() {
           </nav>
         </section>
         <AboutSection />
-        <ContactSection />
+        <ContactSection onSentChange={(sent) => scene.current?.setContactSent(sent)} />
       </main>
       <button type="button" className={`${sceneAction} tilt-button fixed top-[max(8px,env(safe-area-inset-top))] right-[max(8px,env(safe-area-inset-right))] z-4 bg-scene ring-1 ring-scene-ink/35 ring-inset [&[hidden]]:hidden`} hidden>
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true">

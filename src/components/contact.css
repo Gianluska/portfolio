@@ -233,9 +233,15 @@
   outline-offset: 3px;
 }
 
-.contact-form__send:disabled {
+.contact-form__send:disabled:not([data-sent]) {
   cursor: progress;
   opacity: 0.6;
+}
+
+.contact-form__send[data-sent] {
+  background-color: rgb(var(--scene-ink-rgb));
+  color: rgb(var(--scene-rgb));
+  cursor: default;
 }
 
 @media (hover: hover) and (pointer: fine) {

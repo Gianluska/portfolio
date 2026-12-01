@@ -95,6 +95,7 @@ export class HeatTitle {
   }
 
   paint(exhaust: Exhaust, time: number): void {
+    if (exhaust.thrust === 0) return this.hide()
     if (this.failed || this.renderer.getContext().isContextLost()) return
     const { left, top, width, height } = this.output.getBoundingClientRect()
     // The canvas is padded past the ink; if the whole layer scrolls off screen, skip the GPU pass.

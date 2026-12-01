@@ -4,6 +4,7 @@ import { rocketEase } from '../lib/ease'
 /** Nozzle to nose, in widths of the nozzle's exit. */
 const LENGTH = 5.75
 const HOVER_FROM = 0.82
+const MAX_THRUST = 2.5
 
 /** The nozzle's position and thrust, for the title's heat shimmer. */
 export interface Exhaust {
@@ -33,9 +34,9 @@ export class ContactRocket {
 
   constructor(private readonly anchor: HTMLElement) {}
 
-  update(contact: number, time: number, height: number): void {
+  update(contact: number, time: number, height: number, departure: number): void {
     const p = span(contact, CONTACT_ROCKET)
-    this.visible = p > 0
+    this.visible = p > 0 && departure < 1
     this.time = time
     if (!this.visible) {
       this.exhaust.thrust = 0
@@ -52,7 +53,12 @@ export class ContactRocket {
     exhaust.x = rest.left + bell / 2
     exhaust.y = start + (rest.top - start) * rocketEase(p) + bob
     exhaust.bell = bell
-    exhaust.thrust = smooth(p / 0.05) * (1 + 1.5 * boost)
+    exhaust.thrust = smooth(p / 0.05) * (1 + (MAX_THRUST - 1) * boost)
+    if (departure > 0) {
+      exhaust.thrust += (MAX_THRUST - exhaust.thrust) * smooth(departure / 0.2)
+      // Accelerate upward from the current hover until even the longest plume clears the frame.
+      exhaust.y += Math.min(0, -4 * bell - exhaust.y) * departure ** 2
+    }
   }
 
   draw(ctx: CanvasRenderingContext2D): void {

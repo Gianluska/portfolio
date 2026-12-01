@@ -52,7 +52,7 @@ export class Director {
       refs.about,
       refs.contact,
       (exhaust, time) => {
-        if (!this.heatRequested) void this.loadHeatTitle()
+        if (!this.heatRequested && exhaust.thrust > 0) void this.loadHeatTitle()
         this.heatTitle?.paint(exhaust, time)
       },
     )
@@ -80,6 +80,10 @@ export class Director {
       zoomOut: () => this.navigation.toAbout(),
     })
     this.portrait = new PortraitTrail(refs.about.querySelector<HTMLElement>('.about-portrait__media')!)
+  }
+
+  setContactSent(sent: boolean): void {
+    this.field.setContactSent(sent)
   }
 
   private async loadHeatTitle(): Promise<void> {

@@ -82,6 +82,8 @@ No fim do About, a rolagem, o gesto de deslizar ou o botão **Contact** levam à
 
 **Back to about** refaz o percurso e preserva a posição de leitura. Com movimento reduzido, a troca é direta e o título não oscila. Sem WebGL, o título continua legível sem distorção.
 
+Quando o envio é confirmado, o botão mostra **Sent** com um check, e o foguete acelera para fora da tela. A distorção para depois que ele sai. Com movimento reduzido, o foguete some sem decolar. Editar uma nova mensagem restaura **Send** e o foguete.
+
 ## Movimento reduzido
 
 A logo permanece estática. A cena mostra o sol já alto e alterna diretamente entre campo e espaço, sem preparação, voo nem paralaxe. Em órbita, a troca de empresa é instantânea, sem giro animado, pulso, poente ou nascente. Ocultar a aba pausa a animação; desmontar cancela o frame e remove os listeners.

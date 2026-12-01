@@ -12,15 +12,16 @@ const messages: Record<Status, string> = {
   unconfigured: 'The form isn’t connected yet. Reach out on ',
 }
 
-export default function ContactSection() {
+export default function ContactSection({ onSentChange }: { onSentChange: (sent: boolean) => void }) {
   const [status, setStatus] = useState<Status>('idle')
   const sending = status === 'sending'
+  const sent = status === 'sent'
   const showAlternative = status === 'failed' || status === 'unconfigured'
 
   async function send(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
-    if (sending) return
+    if (sending || sent) return
     if (!contact.endpoint) return setStatus('unconfigured')
     setStatus('sending')
     try {
@@ -30,11 +31,19 @@ export default function ContactSection() {
         body: JSON.stringify(Object.fromEntries(new FormData(form))),
       })
       if (!response.ok) throw new Error(`${response.status}`)
-      form.reset()
-      setStatus('sent')
     } catch {
       setStatus('failed')
+      return
     }
+    form.reset()
+    setStatus('sent')
+    onSentChange(true)
+  }
+
+  function startDraft() {
+    if (!sent) return
+    setStatus('idle')
+    onSentChange(false)
   }
 
   return (
@@ -55,14 +64,14 @@ export default function ContactSection() {
           <span className="contact-title__text">Get in touch</span>
           <canvas className="contact-title__heat" aria-hidden="true" />
         </h2>
-        <form className="contact-form" onSubmit={send} aria-describedby="contact-status" aria-busy={sending}>
+        <form className="contact-form" onSubmit={send} onInput={startDraft} aria-describedby="contact-status" aria-busy={sending}>
           <div className="contact-form__row">
             <label className="contact-field">
               <span className="contact-field__label">Name</span>
               <input name="name" autoComplete="name" readOnly={sending} required />
             </label>
             <label className="contact-field">
-              <span className="contact-field__label">Email</span>
+              <span className="contact-field__label">Your email</span>
               <input name="email" type="email" autoComplete="email" readOnly={sending} required />
             </label>
           </div>
@@ -81,10 +90,10 @@ export default function ContactSection() {
                 </a>.</>
               )}
             </p>
-            <button type="submit" className="contact-form__send" disabled={sending}>
-              Send
+            <button type="submit" className="contact-form__send" data-sent={sent || undefined} disabled={sending || sent}>
+              {sent ? 'Sent' : 'Send'}
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                <path d="M1 6h9M6 2l4 4-4 4" fill="none" stroke="currentColor" />
+                <path d={sent ? 'M2 6l2.5 2.5L10 3' : 'M1 6h9M6 2l4 4-4 4'} fill="none" stroke="currentColor" />
               </svg>
             </button>
           </div>

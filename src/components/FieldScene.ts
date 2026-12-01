@@ -18,6 +18,7 @@ const TO_ABOUT_SECONDS = 3.6
 const TO_ORBIT_SECONDS = 1.9
 const TO_CONTACT_SECONDS = 4.6
 const TO_ABOUT_SECONDS_FROM_CONTACT = 2.6
+const CONTACT_DEPARTURE_SECONDS = 0.95
 const ROTATION_CUE = 0.04
 const MAX_EARTH_TURN = Math.PI / 90
 const GROUND_TRAVEL = 2.65
@@ -85,6 +86,7 @@ export class FieldScene {
   private contactRotation = 0
   private contactRotationOrigin = 0
   private paintedContact = -1
+  private contactDepartureAt: number | null = null
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -168,6 +170,14 @@ export class FieldScene {
       this.contactRotation = this.contact = this.contactTarget
       this.draw()
     } else this.resume()
+  }
+
+  /** A confirmed message sends the rocket off; a fresh draft brings it back. */
+  setContactSent(sent: boolean): void {
+    this.contactDepartureAt = !sent ? null : this.motion.matches || !this.contactTarget ? -Infinity : this.clock
+    if (this.contact === 0) return
+    if (this.motion.matches) this.draw()
+    else this.nextPaint = 0
   }
 
   /** Radians the planet has turned to bring the selected orbit item under the sun. */
@@ -291,7 +301,9 @@ export class FieldScene {
     const time = still ? 0 : this.clock
     const steerTurn = still ? 0 : this.earthSteer * MAX_EARTH_TURN
     this.paintedTurn = this.orbitTurn
-    this.rocket.update(this.contact, time, this.height)
+    const departure = this.contactDepartureAt === null ? 0
+      : Math.min(1, (this.clock - this.contactDepartureAt) / CONTACT_DEPARTURE_SECONDS)
+    this.rocket.update(this.contact, time, this.height, departure)
     const elevation = this.sky.draw(ctx, rise, time, camera, altitude, groundOffset,
       this.launchGlow, this.launchProgress, this.orbitTurn, this.overview, this.overviewRotation, steerTurn,
       this.contact, this.contactRotation)
@@ -462,6 +474,7 @@ export class FieldScene {
       this.skipFlight()
       this.overviewRotation = this.overview = this.overviewTarget
       this.contactRotation = this.contact = this.contactTarget
+      if (this.contactDepartureAt !== null) this.contactDepartureAt = -Infinity
     }
     this.draw()
     this.resume()

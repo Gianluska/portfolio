@@ -47,7 +47,7 @@ pnpm preview
 
 `?intro=0` skips the loader and sunrise, showing the lit meadow and hero directly.
 
-Set `VITE_CONTACT_ENDPOINT` in `.env.local` or in the build environment to a public form URL that accepts JSON (`name`, `email`, `message`, `_gotcha`) and returns a successful HTTP status. For cross-origin endpoints, allow the portfolio origin in CORS. Keep credentials out of all `VITE_` variables. Without an endpoint the form directs visitors to LinkedIn instead of claiming delivery.
+The contact form uses Formspree by default. To use a different endpoint, set `VITE_CONTACT_ENDPOINT` in `.env.local` or in the build environment. It must accept JSON (`name`, `email`, `message`, `_gotcha`) and return a successful HTTP status. Cross-origin endpoints must allow the portfolio origin in CORS. Keep credentials out of `VITE_` variables. Set `VITE_CONTACT_ENDPOINT` to an empty string to offer LinkedIn instead of sending.
 
 The standalone GitHub cover files in `github-profile/` are separate from the site.
 
