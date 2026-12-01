@@ -1,4 +1,19 @@
-import { aboutReveal, smooth } from './SceneGeometry'
+import { smooth } from './SceneGeometry'
+import { riseEase } from '../lib/ease'
+
+/** Share of the zoom out at which the first text starts to rise; each next one follows STAGGER later. */
+const TEXT_START = 0.4
+const TEXT_STAGGER = 0.06
+const TEXT_SPAN = 0.3
+const TEXT_RISE = 28
+/** The dithered portrait sweeps in from the right; the photo follows it the same way. */
+const DITHER_WIPE = [0.48, 0.8] as const
+const PHOTO_WIPE = [0.72, 1] as const
+/** The dither wipe advances in steps of its own pixels, 256 across the image. */
+const DITHER_COLUMNS = 256
+
+const span = (value: number, [from, to]: readonly [number, number]): number =>
+  Math.min(1, Math.max(0, (value - from) / (to - from)))
 
 const ASCEND_AT = 0.65
 const DESCEND_AT = 0.35
@@ -28,16 +43,19 @@ export class SceneScroll {
   private readonly descend: HTMLButtonElement
   private readonly aboutLink: HTMLButtonElement
   private readonly backToOrbit: HTMLButtonElement
-  private readonly aboutCopy: HTMLElement
-  private readonly aboutPortrait: HTMLElement
+  /** Return button, title and paragraphs, in the order they rise. */
+  private readonly aboutTexts: HTMLElement[]
+  private readonly aboutDither: HTMLImageElement
   private readonly aboutOriginal: HTMLImageElement
   private readonly heroLines: NodeListOf<HTMLElement>
   private readonly glitch: Animation[] = []
   private meadowOpacity = 1
   private spaceOpacity = 0
-  private aboutOpacity = 0
-  private portraitReveal = 0
-  private portraitColor = 0
+  private aboutShown = false
+  private textReveals: number[] = []
+  private ditherReveal = -1
+  private photoReveal = -1
+  private overview = 0
   private touchOrigin: { id: number, x: number, y: number } | null = null
   private launchProgress = 0
 
@@ -53,9 +71,9 @@ export class SceneScroll {
     this.descend = space.querySelector<HTMLButtonElement>('.back-to-meadow')!
     this.aboutLink = space.querySelector<HTMLButtonElement>('.to-about')!
     this.backToOrbit = about.querySelector<HTMLButtonElement>('.about-return')!
-    this.aboutCopy = about.querySelector<HTMLElement>('.about-copy')!
-    this.aboutPortrait = about.querySelector<HTMLElement>('.about-portrait')!
-    this.aboutOriginal = this.aboutPortrait.querySelector<HTMLImageElement>('.about-portrait__original')!
+    this.aboutTexts = [this.backToOrbit, ...about.querySelector<HTMLElement>('.about-copy')!.children as HTMLCollectionOf<HTMLElement>]
+    this.aboutDither = about.querySelector<HTMLImageElement>('.about-portrait__dither')!
+    this.aboutOriginal = about.querySelector<HTMLImageElement>('.about-portrait__original')!
     this.heroLines = meadow.querySelectorAll<HTMLElement>('.hero__line')
     this.ascend.addEventListener('click', this.goUp)
     this.descend.addEventListener('click', this.toMeadow)
@@ -113,11 +131,17 @@ export class SceneScroll {
 
   private toOrbit = (): void => {
     if (this.overviewPhase !== 'open') return
-    this.overviewPhase = 'returning'
     this.touchOrigin = null
     this.moveFocus = true
     this.about.inert = true
     this.onOverview(false)
+    // Turned back while the work was still setting: the camera never left, so nothing will repaint.
+    if (this.overview === 0) {
+      this.overviewPhase = 'closed'
+      this.setInert(this.space, this.spaceOpacity === 0)
+      this.space.focus({ preventScroll: true })
+      this.moveFocus = false
+    } else this.overviewPhase = 'returning'
   }
 
   private overviewWheel = (event: WheelEvent): void => {
@@ -153,6 +177,7 @@ export class SceneScroll {
   }
 
   paint(altitude: number, settled: boolean, launch: number, overview: number): void {
+    this.overview = overview
     if (this.overviewPhase === 'returning' && settled && overview === 0) this.overviewPhase = 'closed'
     const meadowOpacity = (1 - smooth((altitude - 0.025) / 0.23)) * (1 - smooth((launch - 0.48) / 0.48))
     const spaceOpacity = smooth((altitude - 0.72) / 0.24) * (1 - smooth((overview - 0.03) / 0.53))
@@ -179,23 +204,32 @@ export class SceneScroll {
     }
   }
 
+  /**
+   * Tied to the zoom's progress, so the return plays it backward: the texts rise one after another
+   * and the portrait is revealed from right to left, first in dither, then as the photo.
+   */
   private paintAbout(overview: number): void {
-    const opacity = aboutReveal(overview)
-    const portrait = smooth((overview - 0.37) / 0.55)
-    const color = smooth((overview - 0.72) / 0.28)
-    if (this.aboutOpacity !== opacity) {
-      this.aboutOpacity = opacity
-      this.about.style.opacity = `${opacity}`
-      this.aboutCopy.style.transform = opacity === 1 ? '' : `translateY(${(1 - opacity) * 18}px)`
+    const shown = overview > 0
+    if (shown !== this.aboutShown) {
+      this.aboutShown = shown
+      this.about.style.opacity = shown ? '1' : '0'
     }
-    if (this.portraitReveal !== portrait) {
-      this.portraitReveal = portrait
-      this.aboutPortrait.style.opacity = portrait === 1 ? '' : `${portrait}`
-      this.aboutPortrait.style.transform = portrait === 1 ? '' : `translateY(${(1 - portrait) * 30}px)`
+    this.aboutTexts.forEach((text, i) => {
+      const reveal = riseEase(span(overview, [TEXT_START + i * TEXT_STAGGER, TEXT_START + i * TEXT_STAGGER + TEXT_SPAN]))
+      if (this.textReveals[i] === reveal) return
+      this.textReveals[i] = reveal
+      text.style.opacity = reveal === 1 ? '' : `${reveal}`
+      text.style.transform = reveal === 1 ? '' : `translateY(${(1 - reveal) * TEXT_RISE}px)`
+    })
+    const dither = Math.round(smooth(span(overview, DITHER_WIPE)) * DITHER_COLUMNS) / DITHER_COLUMNS
+    if (this.ditherReveal !== dither) {
+      this.ditherReveal = dither
+      this.aboutDither.style.clipPath = dither === 1 ? '' : `inset(0 0 0 ${(1 - dither) * 100}%)`
     }
-    if (this.portraitColor !== color) {
-      this.portraitColor = color
-      this.aboutOriginal.style.setProperty('--portrait-color', `${color}`)
+    const photo = smooth(span(overview, PHOTO_WIPE))
+    if (this.photoReveal !== photo) {
+      this.photoReveal = photo
+      this.aboutOriginal.style.clipPath = photo === 1 ? '' : `inset(0 0 0 ${(1 - photo) * 100}%)`
     }
   }
 

@@ -61,6 +61,8 @@ export class OrbitIndex {
   private readonly title: HTMLElement
   private readonly details: HTMLElement
   private readonly status: HTMLElement
+  /** The arc of companies and the scene buttons, which leave with the title for the overview. */
+  private readonly controls: HTMLElement[]
   private readonly motion = matchMedia('(prefers-reduced-motion: reduce)')
   private readonly observer = new ResizeObserver(() => this.resize())
   private width = 0
@@ -73,6 +75,10 @@ export class OrbitIndex {
   private altitude = 0
   private interactive = false
   private entered = false
+  /** Set aside for the overview: the work is hidden and input waits until the camera returns. */
+  private aside = false
+  private risePending = false
+  private settled = false
   private index = 0
   /** Fractional item currently under the sun. */
   private position = 0
@@ -104,6 +110,7 @@ export class OrbitIndex {
     this.title = space.querySelector<HTMLElement>('.orbit-title__text')!
     this.details = space.querySelector<HTMLElement>('.orbit-details')!
     this.status = space.querySelector<HTMLElement>('.orbit-status')!
+    this.controls = [space.querySelector<HTMLElement>('.orbit-list')!, space.querySelector<HTMLElement>('nav')!]
     gsap.set([...this.notes, this.chart], { autoAlpha: 0 })
 
     this.buttons.forEach((button, i) => button.addEventListener('click', () => this.select(i, true)))
@@ -121,15 +128,58 @@ export class OrbitIndex {
   paint(altitude: number, settled: boolean): void {
     const changed = this.altitude !== altitude
     this.altitude = altitude
-    const interactive = settled && altitude === 1
-    if (interactive !== this.interactive) {
-      this.interactive = interactive
-      this.space.classList.toggle('is-orbiting', interactive)
-      if (!interactive) this.endDrag()
-    }
-    if (!this.entered && altitude >= ENTER_AT) this.enter()
+    this.settled = settled
+    this.updateInteractive()
+    if (!this.entered && altitude >= ENTER_AT && !this.aside) this.enter()
     else if (this.entered && altitude < LEAVE_AT) this.leave()
     if (changed) this.layoutArc()
+  }
+
+  private updateInteractive(): void {
+    const interactive = this.settled && this.altitude === 1 && !this.aside
+    if (interactive === this.interactive) return
+    this.interactive = interactive
+    this.space.classList.toggle('is-orbiting', interactive)
+    if (!interactive) this.endDrag()
+    // Back from the overview: the title rises again, as on arrival from the meadow.
+    if (interactive && this.risePending) {
+      this.risePending = false
+      this.enter()
+    }
+  }
+
+  /**
+   * Before the camera pulls back to the globe, the title sets and the notes fade exactly as on a
+   * change of company; the arc and the buttons fade with them. `done` starts the overview.
+   */
+  setAside(done: () => void): void {
+    if (this.aside) return
+    this.aside = true
+    this.risePending = false
+    this.updateInteractive()
+    this.story?.kill()
+    this.chartStory?.kill()
+    const leaving = [...this.notes, this.chart, ...this.controls]
+    if (this.motion.matches) {
+      this.lift = 0
+      this.layoutTitle()
+      gsap.set(leaving, { autoAlpha: 0 })
+      return done()
+    }
+    this.story = gsap.timeline({ onComplete: done })
+      .to(this, { lift: 0, duration: SET_SECONDS, ease: setEase, onUpdate: this.layoutTitle }, 0)
+      .to(leaving, { autoAlpha: 0, duration: 0.2, ease: setEase }, 0)
+  }
+
+  /** The arc and buttons return with the scene; the title waits for the camera to settle in orbit. */
+  bringBack(): void {
+    if (!this.aside) return
+    // Cancels a pending overview if the visitor turns back while the title is still setting.
+    this.story?.kill()
+    gsap.set(this.controls, { autoAlpha: 1 })
+    this.aside = false
+    this.risePending = true
+    this.updateInteractive()
   }
 
   private get gap(): number {

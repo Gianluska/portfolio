@@ -49,7 +49,6 @@ export default function AboutSection() {
             </p>
           </div>
           <figure className="about-portrait">
-            <figcaption className="about-portrait__caption" data-scene-clearing>About me</figcaption>
             <div className="about-portrait__media">
               <img
                 className="about-portrait__dither"

@@ -9,7 +9,7 @@ export const smooth = (x: number): number => {
   return t * t * (3 - 2 * t)
 }
 
-/** Opacity of the About text during the zoom out; the scene clears behind it at the same pace. */
+/** How far the scene clears behind the About text during the zoom out; it leads the texts' rise. */
 export const aboutReveal = (overview: number): number => smooth((overview - 0.34) / 0.53)
 
 export function grain(x: number, y: number): number {

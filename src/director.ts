@@ -50,7 +50,12 @@ export class Director {
       refs.space,
       refs.about,
       (inSpace) => this.field.setDestination(inSpace),
-      (zoomedOut) => this.field.setOverview(zoomedOut),
+      // The orbit's work sets first; only then does the camera pull back to the globe.
+      (zoomedOut) => {
+        if (zoomedOut) return this.orbit.setAside(() => this.field.setOverview(true))
+        this.orbit.bringBack()
+        this.field.setOverview(false)
+      },
       (visible) => this.hero.setActive(visible),
     )
     this.orbit = new OrbitIndex(refs.space, work, {
