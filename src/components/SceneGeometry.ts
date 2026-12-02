@@ -33,6 +33,7 @@ export function grain(x: number, y: number): number {
 }
 
 export const SUN_AT_REST = 0.15
+export const sunX = (width: number, camera: number): number => width * 0.5 - camera * SUN_DEPTH
 export const sunRadius = (width: number, height: number): number => Math.min(width * 0.105, height * 0.098)
 
 /** Height of the Earth's limb at the center of the frame once the camera rests in orbit. */

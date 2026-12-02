@@ -5,7 +5,7 @@ import { EarthGlobe } from './EarthGlobe'
 import { TiltInput } from './TiltInput'
 import { ReadingClearing } from './ReadingClearing'
 import { ContactRocket, type Exhaust } from './ContactRocket'
-import { aboutLeave, aboutReveal, cameraTravel, CONTACT_GLOBE, CONTACT_TITLE_START, HORIZON, PARALLAX_GAIN, smooth, span } from './SceneGeometry'
+import { aboutLeave, aboutReveal, cameraTravel, CONTACT_GLOBE, CONTACT_TITLE_START, HORIZON, PARALLAX_GAIN, smooth, span, SUN_AT_REST, sunRadius, sunX } from './SceneGeometry'
 import { flightEase, overviewRotationEase } from '../lib/ease'
 
 const SUNRISE = 3.04
@@ -21,12 +21,12 @@ const TO_ABOUT_SECONDS_FROM_CONTACT = 2.6
 const ROTATION_CUE = 0.04
 const MAX_EARTH_TURN = Math.PI / 90
 const GROUND_TRAVEL = 2.65
-const LAUNCH_SECONDS = 1.8
+const SOLAR_PULSE_SECONDS = 1.8
 /** Share of the launch after which the camera lifts off, while the wave and the title glitch play on. */
 const LIFTOFF_AT = 0.5
 const LAUNCH_RECOVERY_SECONDS = 0.58
 
-const launchGlowAt = (cue: number): number => smooth((cue - 0.04) / 0.40) * (1 - smooth((cue - 0.44) / 0.49))
+const solarGlowAt = (cue: number): number => smooth((cue - 0.04) / 0.40) * (1 - smooth((cue - 0.44) / 0.49))
 
 type FieldState = 'waiting' | 'sunrise' | 'daylight' | 'still' | 'launch' | 'flight' | 'space' | 'about' | 'contact'
 
@@ -72,6 +72,7 @@ export class FieldScene {
   private launchArmed = false
   private launchProgress = 0
   private launchGlow = 0
+  private orbitPulseStart: number | null = null
   private flightOrigin = 0
   private flightTime = 0
   private flightDuration = 0
@@ -91,6 +92,7 @@ export class FieldScene {
     private readonly onHeroReady: () => void,
     private readonly onView: (altitude: number, settled: boolean, launch: number, overview: number, contact: number) => void,
     globeAnchor: HTMLElement,
+    private readonly sunButton: HTMLButtonElement,
     tiltButton: HTMLButtonElement,
     readingView: HTMLElement,
     private readonly contactView: HTMLElement,
@@ -105,6 +107,7 @@ export class FieldScene {
     this.sky = new DawnLandscape(this.globe, this.rocket)
     this.tilt = new TiltInput(tiltButton)
     this.clearing = new ReadingClearing(readingView, this.readingMoved)
+    this.sunButton.addEventListener('click', this.pulseSun)
     // The rocket hovers over the title, so it follows the Contact text when that scrolls.
     contactView.addEventListener('scroll', this.contactMoved, { passive: true })
     this.motion.addEventListener('change', this.motionChange)
@@ -130,6 +133,7 @@ export class FieldScene {
     if (destination === this.destination) return
     this.launchArmed = inSpace && this.altitude === 0 && this.flightTime >= this.flightDuration
     this.destination = destination
+    this.orbitPulseStart = null
     this.flightOrigin = this.altitude
     this.carryVelocity = this.flightVelocity
     this.flightTime = 0
@@ -148,6 +152,7 @@ export class FieldScene {
     this.overviewOrigin = this.overview
     this.rotationOrigin = this.overviewRotation
     this.overviewTarget = +zoomedOut
+    this.orbitPulseStart = null
     this.paintedOverview = -1
     this.nextPaint = 0
     if (this.motion.matches) {
@@ -187,6 +192,13 @@ export class FieldScene {
     else this.resume()
   }
 
+  private pulseSun = (): void => {
+    // Let the wave finish instead of snapping it back on rapid clicks.
+    if (this.motion.matches || this.orbitPulseStart !== null) return
+    this.orbitPulseStart = this.clock
+    this.nextPaint = 0
+  }
+
   private finishFlight(): void {
     this.altitude = this.destination
     this.flightTime = this.flightDuration
@@ -196,14 +208,15 @@ export class FieldScene {
   private skipFlight(): void {
     this.launchArmed = false
     this.launchProgress = this.launchGlow = 0
+    this.orbitPulseStart = null
     this.finishFlight()
   }
 
   private advanceLaunch(dt: number): number {
     if (this.launchArmed) {
-      const remaining = Math.max(0, (LIFTOFF_AT - this.launchProgress) * LAUNCH_SECONDS)
-      this.launchProgress += Math.min(dt, remaining) / LAUNCH_SECONDS
-      this.launchGlow = launchGlowAt(this.launchProgress)
+      const remaining = Math.max(0, (LIFTOFF_AT - this.launchProgress) * SOLAR_PULSE_SECONDS)
+      this.launchProgress += Math.min(dt, remaining) / SOLAR_PULSE_SECONDS
+      this.launchGlow = solarGlowAt(this.launchProgress)
       if (dt < remaining) return 0
       this.launchArmed = false
       return dt - remaining
@@ -212,11 +225,11 @@ export class FieldScene {
     if (this.launchProgress > 0) {
       if (this.altitude >= 0.26) this.launchProgress = 0
       else if (this.destination === 0) this.launchProgress = Math.max(0, this.launchProgress - dt / LAUNCH_RECOVERY_SECONDS)
-      else this.launchProgress = Math.min(1, this.launchProgress + dt / LAUNCH_SECONDS)
+      else this.launchProgress = Math.min(1, this.launchProgress + dt / SOLAR_PULSE_SECONDS)
     }
     // The wave finishes its own curve during the climb; an interrupted launch lets it fade instead.
     if (this.destination === 1 && this.launchProgress > 0) {
-      this.launchGlow = launchGlowAt(this.launchProgress)
+      this.launchGlow = solarGlowAt(this.launchProgress)
     } else if (this.launchGlow > 0) {
       this.launchGlow *= Math.exp(-dt / 0.12)
       if (this.launchGlow < 0.004) this.launchGlow = 0
@@ -245,6 +258,9 @@ export class FieldScene {
     this.width = w
     this.height = h
     this.scale = scale
+    this.sunButton.style.width = this.sunButton.style.height = `${2 * sunRadius(w, h)}px`
+    this.sunButton.style.top = `${h * SUN_AT_REST}px`
+    this.sunButton.style.left = `${sunX(w, this.camera)}px`
     this.palette.resize(w, h, scale)
     this.setTransform()
     this.sky.resize(w, h)
@@ -300,8 +316,15 @@ export class FieldScene {
     const steerTurn = still ? 0 : this.earthSteer * MAX_EARTH_TURN
     this.paintedTurn = this.orbitTurn
     this.rocket.update(this.contact, this.clock, this.height, still)
+    let solarProgress = this.launchProgress
+    let solarGlow = this.launchGlow
+    if (this.orbitPulseStart !== null) {
+      solarProgress = (time - this.orbitPulseStart) / SOLAR_PULSE_SECONDS
+      solarGlow = solarGlowAt(solarProgress)
+      if (solarProgress >= 1) this.orbitPulseStart = null
+    }
     const elevation = this.sky.draw(ctx, rise, time, camera, altitude, groundOffset,
-      this.launchGlow, this.launchProgress, this.orbitTurn, this.overview, this.overviewRotation, steerTurn,
+      solarGlow, solarProgress, this.orbitTurn, this.overview, this.overviewRotation, steerTurn,
       this.contact, this.contactRotation)
     if (groundOffset + this.height * (HORIZON - 0.1) < this.height) {
       if (!grounded) {
@@ -329,6 +352,7 @@ export class FieldScene {
   private setState(state: FieldState): void {
     if (this.state === state) return
     this.state = state
+    if (state === 'space') this.sunButton.style.left = `${sunX(this.width, this.camera)}px`
     this.canvas.dataset.state = state
   }
 
@@ -480,6 +504,7 @@ export class FieldScene {
     this.stop()
     cancelAnimationFrame(this.stillFrame)
     this.clearing.destroy()
+    this.sunButton.removeEventListener('click', this.pulseSun)
     this.contactView.removeEventListener('scroll', this.contactMoved)
     this.observer.disconnect()
     this.globe.destroy()

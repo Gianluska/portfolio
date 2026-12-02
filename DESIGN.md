@@ -58,6 +58,8 @@ O relevo fica mais sutil durante as experiências, com menos pontos. A densidade
 
 Em repouso, o contorno da Terra fica a 80% da altura no centro do quadro. O conteúdo é provisório: cinco experiências em empresas fictícias, em `src/data/work.ts`.
 
+Um clique, toque ou ativação pelo teclado no sol solta a mesma onda de luz da decolagem. O disco não muda de tamanho e a experiência selecionada permanece a mesma. A ação fica indisponível com movimento reduzido.
+
 Cada empresa é um ponto numa curva paralela ao contorno, abaixo da faixa brilhante. O rótulo em Geist Mono acompanha a tangente da curva e tem um fundo grafite para continuar legível sobre o ruído da superfície. Em telas largas aparecem dois vizinhos de cada lado; em telas estreitas, só os mais próximos. O item ativo vira um anel, sem rótulo.
 
 Navegar é girar o planeta. Roda do mouse ou trackpad, setas, Home/End, clique num vizinho, arraste horizontal e swipe vertical avançam um item por vez, com um pequeno overshoot. A superfície e as correntes giram junto com os rótulos. A inércia do trackpad não pula itens. Nas pontas, a Terra se inclina para o item ausente e volta. Rolar para cima ou fazer swipe para baixo a partir do primeiro item devolve o controle à página e inicia a descida.

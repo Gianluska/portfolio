@@ -50,6 +50,7 @@ export class Director {
         this.orbit.paint(altitude, settled && overview === 0)
       },
       refs.about.querySelector<HTMLElement>('.earth-anchor')!,
+      refs.space.querySelector<HTMLButtonElement>('.orbit-sun')!,
       refs.tiltButton,
       refs.about,
       refs.contact,

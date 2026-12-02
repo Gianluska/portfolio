@@ -1,4 +1,4 @@
-import { cameraTravel, grain, HORIZON, smooth, SUN_AT_REST, SUN_DEPTH, sunRadius } from './SceneGeometry'
+import { cameraTravel, grain, HORIZON, smooth, SUN_AT_REST, sunRadius, sunX } from './SceneGeometry'
 import { ValleyBackdrop } from './ValleyBackdrop'
 import { UpperAtmosphere } from './UpperAtmosphere'
 import type { EarthGlobe } from './EarthGlobe'
@@ -232,7 +232,7 @@ export class DawnLandscape {
 
   draw(
     ctx: CanvasRenderingContext2D, rise: number, time: number, camera: number, altitude: number,
-    groundOffset: number, launchGlow: number, launchProgress: number, orbitTurn: number,
+    groundOffset: number, solarGlow: number, solarProgress: number, orbitTurn: number,
     overview: number, overviewRotation: number, pointerTurn: number, contact: number, contactRotation: number,
   ): number {
     const { w, h, sunRadius: radius } = this
@@ -240,7 +240,7 @@ export class DawnLandscape {
     const start = horizon + radius + h * 0.059
     const restY = h * SUN_AT_REST
     const y = start + (restY - start) * rise
-    const x = w * 0.5 - camera * SUN_DEPTH
+    const x = sunX(w, camera)
     // Zero until the upper rim reaches the horizon. The first glow leads it by a few pixels.
     const elevation = (horizon - y + radius) / (horizon - restY + radius)
     const spill = smooth((elevation + 0.035) / 0.38)
@@ -275,7 +275,7 @@ export class DawnLandscape {
         smooth(altitude / 0.125) * (1 - smooth((altitude - 0.34) / 0.17)))
     }
     const thinAir = smooth((altitude - 0.22) / 0.66)
-    const expansion = (1 - 0.50 * thinAir) * (1 + 0.13 * launchGlow)
+    const expansion = (1 - 0.50 * thinAir) * (1 + 0.13 * solarGlow)
     const haloX = Math.min(w * (0.16 + 0.32 * spill), radius * (2 + 2.2 * spill)) * expansion
     const haloY = Math.min(h * 0.31, radius * (1.4 + 2 * spill)) * expansion
     // The dither around the disc breathes without changing the size of the sun.
@@ -283,10 +283,10 @@ export class DawnLandscape {
     ctx.globalAlpha = sunOpacity * spill * ((0.74 + breath) * (1 - thinAir) + 0.13 * thinAir)
     ctx.globalCompositeOperation = 'screen'
     ctx.drawImage(this.glow, x - haloX, y - haloY, haloX * 2, haloY * 2)
-    if (launchGlow > 0) {
+    if (solarGlow > 0) {
       // The wave carries light outward instead of brightening the whole halo in place.
-      const reach = radius * (1.35 + 2.85 * smooth(launchProgress))
-      ctx.globalAlpha = launchGlow
+      const reach = radius * (1.35 + 2.85 * smooth(solarProgress))
+      ctx.globalAlpha = solarGlow
       ctx.drawImage(this.solarWave, x - reach, y - reach, reach * 2, reach * 2)
     }
     ctx.globalCompositeOperation = 'source-over'

@@ -107,9 +107,11 @@ export default function App() {
           </button>
         </section>
 
-        <section className="space-view pointer-events-none fixed inset-0 z-3 overflow-hidden opacity-0 outline-none
+        <section className="space-view group/orbit pointer-events-none fixed inset-0 z-3 overflow-hidden opacity-0 outline-none
           [&.is-orbiting]:pointer-events-auto [&.is-orbiting]:touch-none [&.is-dragging]:cursor-grabbing [&.is-dragging]:select-none" tabIndex={-1} aria-labelledby="space-title" inert>
           <h2 id="space-title" className="sr-only">Experience</h2>
+          <button type="button" className="orbit-sun invisible absolute min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full border-0 bg-transparent p-0
+            group-[.is-orbiting]/orbit:visible focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-scene-ink motion-reduce:hidden" aria-label="Pulse the sun" />
           <ol className="orbit-list m-0 list-none p-0" aria-label="Companies, use the arrow keys to turn">
             {work.map((item, i) => (
               <li key={item.name} className="orbit-item invisible absolute top-0 left-0 size-0">
