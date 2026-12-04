@@ -1,5 +1,6 @@
 import { gsap, riseEase, setEase } from '../lib/ease'
 import { EARTH_BEARING, earthLimbRadius, earthViewSpan, limbAt, limbDrop, smooth, SUN_AT_REST, sunRadius } from './SceneGeometry'
+import { revealDither } from './DitherReveal'
 import type { WorkItem } from '../data/work'
 
 const TURN_SECONDS = 0.95
@@ -54,6 +55,8 @@ export class OrbitIndex {
   private readonly labels: HTMLElement[]
   private readonly notes: HTMLElement[]
   private readonly values: HTMLElement[]
+  private readonly highlights: { text: HTMLElement, overlay: HTMLElement }[] = []
+  private readonly highlightStops: (() => void)[] = []
   private readonly link: HTMLAnchorElement
   private readonly chart: SVGSVGElement
   private readonly titleFrame: HTMLElement
@@ -121,6 +124,8 @@ export class OrbitIndex {
     space.addEventListener('pointercancel', this.pointerCancel)
     window.addEventListener('wheel', this.wheel, { passive: false })
     window.addEventListener('keydown', this.keydown)
+    this.motion.addEventListener('change', this.stopHighlights)
+    document.addEventListener('visibilitychange', this.stopHighlights)
     this.observer.observe(space)
   }
 
@@ -159,6 +164,7 @@ export class OrbitIndex {
     this.updateInteractive()
     this.story?.kill()
     this.chartStory?.kill()
+    this.stopHighlights()
     const leaving = [...this.notes, this.chart, ...this.controls]
     if (this.motion.matches) {
       this.lift = 0
@@ -348,6 +354,7 @@ export class OrbitIndex {
 
   private show(i: number): void {
     this.chartStory?.kill()
+    this.stopHighlights()
     const item = this.work[i]
     this.shown = i
     // The title face has no accented letters, so it shows the bare forms ("Boticario").
@@ -355,7 +362,22 @@ export class OrbitIndex {
     const [period, role, summary, stack] = this.values
     period.textContent = item.period
     role.textContent = item.role
-    summary.textContent = item.summary
+    this.highlights.length = 0
+    summary.replaceChildren(...item.summary.map((part) => {
+      if (typeof part === 'string') return part
+      const highlight = document.createElement('strong')
+      highlight.className = 'orbit-impact'
+      const text = document.createElement('span')
+      text.className = 'block'
+      text.textContent = part.highlight
+      const overlay = document.createElement('span')
+      overlay.className = 'dither-skeleton'
+      overlay.setAttribute('aria-hidden', 'true')
+      overlay.hidden = true
+      highlight.append(text, overlay)
+      this.highlights.push({ text, overlay })
+      return highlight
+    }))
     stack.textContent = item.stack.join(' · ')
     this.link.href = item.link.href
     // A no-break space keeps ↗ on the same line as the last word.
@@ -389,6 +411,7 @@ export class OrbitIndex {
     this.entered = false
     this.story?.kill()
     this.chartStory?.kill()
+    this.stopHighlights()
     this.turnTween?.kill()
     if (this.motion.matches) {
       this.lift = 0
@@ -463,8 +486,22 @@ export class OrbitIndex {
       { strokeDashoffset: 0, duration: 0.95, ease: riseEase }, 0)
     this.notes.forEach((note, i) => {
       const lean = note.dataset.side === 'left' ? 6 : -6
-      chart.fromTo(note, { autoAlpha: 0, x: lean }, { autoAlpha: 1, x: 0, duration: 0.6, ease: riseEase }, 0.1 + 0.09 * i)
+      const at = 0.1 + 0.09 * i
+      chart.fromTo(note, { autoAlpha: 0, x: lean }, { autoAlpha: 1, x: 0, duration: 0.6, ease: riseEase }, at)
+      if (note.dataset.note === 'summary') {
+        chart.call(() => {
+          if (this.motion.matches || document.hidden) return
+          this.highlights.forEach(({ text, overlay }, index) => {
+            this.highlightStops.push(revealDither(text, overlay, 17 + this.shown * 7 + index))
+          })
+        }, [], at)
+      }
     })
+  }
+
+  private stopHighlights = (): void => {
+    for (const stop of this.highlightStops) stop()
+    this.highlightStops.length = 0
   }
 
   private wheel = (event: WheelEvent): void => {
@@ -590,6 +627,7 @@ export class OrbitIndex {
     this.story?.kill()
     this.chartStory?.kill()
     this.turnTween?.kill()
+    this.stopHighlights()
     this.observer.disconnect()
     this.space.removeEventListener('click', this.swallowClick, true)
     this.space.removeEventListener('pointerdown', this.pointerDown)
@@ -598,5 +636,7 @@ export class OrbitIndex {
     this.space.removeEventListener('pointercancel', this.pointerCancel)
     window.removeEventListener('wheel', this.wheel)
     window.removeEventListener('keydown', this.keydown)
+    this.motion.removeEventListener('change', this.stopHighlights)
+    document.removeEventListener('visibilitychange', this.stopHighlights)
   }
 }

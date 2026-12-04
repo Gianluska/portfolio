@@ -16,7 +16,7 @@ O hero fica centralizado a `77svh`, sobre o prado; a grama iluminada passa por t
 
 Windraw Aesthetic Italic fica só nos títulos grandes (nome e empresa da órbita): tem apenas letras sem acento, dígitos, ponto e vírgula, e é gratuita só para uso pessoal (`public/fonts/windraw-aesthetic-README.txt`). ProFontWindows cobre todo o resto do texto; termos em `public/fonts/ProFont Redistribution Terms.txt`. Geist Mono (SIL OFL 1.1, `public/fonts/geist-OFL.txt`) permanece nos glifos ASCII.
 
-O pacote MIT `ascii-reveal` 0.3.0 fornece o skeleton `dither`. O controlador mede as linhas usando Geist Mono, respeita o limite de 96 colunas e desmonta o `ResizeObserver` ao concluir ou cancelar o efeito. A entrada começa depois que o disco solar libera a área do texto. O nome e a role entram com 50 ms de diferença; o skeleton cobre e libera cada linha em duas fases de 450 ms. Nas trocas seguintes, só a role anima, com pausa de leitura de 3,2 s. O apelido tem ciclo independente.
+O pacote MIT `ascii-reveal` 0.3.0 fornece o skeleton `dither`. O controlador mede as linhas usando Geist Mono, respeita o limite de 96 colunas e desmonta o `ResizeObserver` ao concluir ou cancelar o efeito. A entrada começa depois que o disco solar libera a área do texto. O nome e a role entram com 50 ms de diferença; o skeleton cobre e libera cada linha em duas fases de 450 ms. Nas trocas seguintes, só a role anima, com pausa de leitura de 2 s. O apelido tem ciclo independente.
 
 A role é texto não interativo: clique, Enter e espaço não pausam nem reiniciam o ciclo automático. Não há semântica de botão, foco de teclado, cursor de ação ou tooltip. Leitores de tela recebem uma lista estável das quatro roles. Ocultar a aba cancela a fase pendente, e movimento reduzido mantém o texto estático. Os canvases temporários de shimmer são removidos ao fim da transição. Desmontar cancela animações e timeouts, resolve a espera pendente, remove estilos e listeners.
 
@@ -67,6 +67,8 @@ Navegar é girar o planeta. Roda do mouse ou trackpad, setas, Home/End, clique n
 O título do item ativo, em Windraw Aesthetic Italic e sem acentos, repousa acima da borda iluminada, onde o pontilhado da estratosfera é mais ralo. Em telas baixas, o título sobe menos para não encostar na constelação. Na troca, o título acompanha o ponto da empresa: perde opacidade e afunda atrás da borda conforme o ponto se afasta do centro. O próximo faz o movimento inverso, subindo e ganhando opacidade ao se aproximar.
 
 Os detalhes (período, papel, resumo, stack e link) formam uma constelação entre o sol e o título. Cada linha tem uma estrela em cruz, ligada à próxima por um traço pontilhado que se desenha por máscara. Em telas largas, as estrelas ficam penduradas sob o sol e os textos se abrem para fora. Em telas estreitas, as estrelas ficam numa margem e o texto se lê para dentro.
+
+Os trechos de impacto do resumo, como números de alcance e ganhos de tempo, ficam em negrito. Quando a experiência entra, só esses trechos recebem o mesmo reveal em dither das roles do Hero. Com movimento reduzido, aparecem em negrito sem o reveal.
 
 Ao passar o mouse sobre o link de uma empresa, o sublinhado se torna pontilhado a partir do lado mais próximo da estrela. O foco por teclado e a preferência por movimento reduzido mantêm o realce estático.
 

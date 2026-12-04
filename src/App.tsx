@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { SKELETON_CSS } from 'ascii-reveal/core'
 import { Director } from './director'
 import { introLogo } from './lib/intro'
 import { heroRoles } from './data/hero-roles'
@@ -7,7 +8,7 @@ import AboutSection from './components/AboutSection'
 import ContactSection from './components/ContactSection'
 
 const heroLine = 'hero__line relative block w-full'
-const skeletonOverlay = 'absolute inset-0 overflow-hidden [--ars-radius:0px] [clip-path:inset(0_100%_0_0)] text-left leading-none font-ascii font-normal [&_:is(.ars,.ars-block)]:size-full'
+const skeletonOverlay = 'dither-skeleton'
 const heroSkeleton = `hero__skeleton ${skeletonOverlay} tracking-normal [&[hidden]]:hidden`
 
 const noteFields = [
@@ -55,6 +56,7 @@ export default function App() {
 
   return (
     <div ref={root}>
+      <style>{SKELETON_CSS}</style>
 
       <div className="loader group/loader fixed inset-0 z-1 grid place-items-center bg-scene [&[hidden]]:hidden" data-intro-palette aria-hidden="true">
         <pre className="loader__logo intro-logo invisible group-[.is-on]/loader:visible">{introLogo}</pre>
