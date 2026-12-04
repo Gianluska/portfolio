@@ -77,7 +77,7 @@ export class AboutDecode {
   }
 }
 
-const STATE = { standby: 'Standby', acquiring: 'Acquiring', locked: 'Locked' }
+const STATE = { standby: 'Standby', acquiring: 'Acquiring', locked: 'Locked', tracking: 'Tracking' }
 
 /** The readout on the hologram's bottom rule: link state, signal bars, and the local time in Santa Catarina. */
 export class AboutTelemetry {
@@ -90,6 +90,9 @@ export class AboutTelemetry {
   private timer = 0
   private paintedState = ''
   private paintedBars = -1
+  private tracking = false
+  private light = 0
+  private scan = 0
 
   constructor(private readonly hologram: HTMLElement) {
     this.state = hologram.querySelector<HTMLElement>('.about-telemetry__state')!
@@ -98,11 +101,14 @@ export class AboutTelemetry {
   }
 
   paint(light: number, scan: number): void {
+    this.light = light
+    this.scan = scan
     this.hologram.style.setProperty('--telemetry', `${light}`)
     this.hologram.dataset.frame = scan === 0 ? 'off' : scan < 1 ? 'top' : 'full'
     const state = light === 0 ? STATE.standby
       : scan === 0 ? STATE.acquiring
-        : scan < 1 ? `${STATE.acquiring} ${String(Math.floor(scan * 100)).padStart(2, '0')}%` : STATE.locked
+        : scan < 1 ? `${STATE.acquiring} ${String(Math.floor(scan * 100)).padStart(2, '0')}%`
+          : this.tracking ? STATE.tracking : STATE.locked
     if (state !== this.paintedState) {
       this.paintedState = state
       this.state.textContent = state
@@ -119,6 +125,12 @@ export class AboutTelemetry {
       window.clearInterval(this.timer)
       this.timer = 0
     }
+  }
+
+  /** The satellite follows the mouse over the hologram; holding still locks on again. */
+  track(tracking: boolean): void {
+    this.tracking = tracking
+    this.paint(this.light, this.scan)
   }
 
   private tick = (): void => {

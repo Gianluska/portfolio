@@ -1,5 +1,6 @@
 import { BoxGeometry, CylinderGeometry, Euler, ExtrudeGeometry, LatheGeometry, Matrix4, Shape, TorusGeometry, Vector2, Vector3, type BufferGeometry } from 'three'
 import { THRESHOLDS, TILE } from './CanvasPalette'
+import type { AboutTracker } from './AboutTracker'
 
 const WIDTH = 224
 const HEIGHT = 107
@@ -102,8 +103,13 @@ export class AboutSatellite {
   private readonly pose = REST.clone()
   private readonly centerX: number
   private readonly centerY: number
-  private lastDrift = -1
-  private lastLight = -1
+  private readonly lens = new Vector3()
+  private drift = 0
+  private light = 0
+  private aimRoll = 0
+  private aimYaw = 0
+  private aimPitch = 0
+  private painted = ''
 
   constructor(canvas: HTMLCanvasElement) {
     canvas.width = WIDTH
@@ -121,12 +127,38 @@ export class AboutSatellite {
   }
 
   draw(drift: number, light: number): void {
-    if (drift === this.lastDrift && light === this.lastLight) return
-    this.lastDrift = drift
-    this.lastLight = light
+    this.drift = drift
+    this.light = light
+    this.render()
+  }
+
+  /** Turns the model toward the mouse around its emitter, so the beam's apex never leaves the lens. */
+  aim(roll: number, yaw: number, pitch: number): void {
+    this.aimRoll = roll
+    this.aimYaw = yaw
+    this.aimPitch = pitch
+    this.render()
+  }
+
+  private project(pose: Euler): [number, number] {
+    const lens = this.lens.copy(PROJECTOR).applyEuler(pose)
+    const zoom = FOCAL / (CAMERA - lens.z)
+    return [lens.x * zoom, lens.y * zoom]
+  }
+
+  private render(): void {
+    const { drift, light, aimRoll, aimYaw, aimPitch } = this
+    // Quantized: sub-pixel springs past the dither's resolution would only repaint the same dots.
+    const key = `${drift},${light},${aimRoll.toFixed(4)},${aimYaw.toFixed(4)},${aimPitch.toFixed(4)}`
+    if (key === this.painted) return
+    this.painted = key
     this.pixels.fill(0)
     this.depth.fill(0)
     this.pose.set(REST.x + 0.24 * drift, REST.y - 0.92 * drift, REST.z + 0.29 * drift)
+    const [restX, restY] = this.project(this.pose)
+    this.pose.set(this.pose.x + aimPitch, this.pose.y + aimYaw, this.pose.z + aimRoll)
+    const [aimX, aimY] = this.project(this.pose)
+    const centerX = this.centerX + restX - aimX, centerY = this.centerY - restY + aimY
     const m = this.rotation.makeRotationFromEuler(this.pose).elements
     const a = this.model
     for (let i = 0; i < a.length; i += STRIDE) {
@@ -140,12 +172,12 @@ export class AboutSatellite {
       const d0 = 1 / (CAMERA - m[2] * x0 - m[6] * y0 - m[10] * z0)
       const d1 = 1 / (CAMERA - m[2] * x1 - m[6] * y1 - m[10] * z1)
       const d2 = 1 / (CAMERA - m[2] * x2 - m[6] * y2 - m[10] * z2)
-      this.rasterize(this.centerX + FOCAL * d0 * (m[0] * x0 + m[4] * y0 + m[8] * z0),
-        this.centerY - FOCAL * d0 * (m[1] * x0 + m[5] * y0 + m[9] * z0), d0,
-        this.centerX + FOCAL * d1 * (m[0] * x1 + m[4] * y1 + m[8] * z1),
-        this.centerY - FOCAL * d1 * (m[1] * x1 + m[5] * y1 + m[9] * z1), d1,
-        this.centerX + FOCAL * d2 * (m[0] * x2 + m[4] * y2 + m[8] * z2),
-        this.centerY - FOCAL * d2 * (m[1] * x2 + m[5] * y2 + m[9] * z2), d2, tone)
+      this.rasterize(centerX + FOCAL * d0 * (m[0] * x0 + m[4] * y0 + m[8] * z0),
+        centerY - FOCAL * d0 * (m[1] * x0 + m[5] * y0 + m[9] * z0), d0,
+        centerX + FOCAL * d1 * (m[0] * x1 + m[4] * y1 + m[8] * z1),
+        centerY - FOCAL * d1 * (m[1] * x1 + m[5] * y1 + m[9] * z1), d1,
+        centerX + FOCAL * d2 * (m[0] * x2 + m[4] * y2 + m[8] * z2),
+        centerY - FOCAL * d2 * (m[1] * x2 + m[5] * y2 + m[9] * z2), d2, tone)
     }
     this.context.putImageData(this.image, 0, 0)
   }
@@ -175,14 +207,18 @@ export class AboutSatellite {
 /** Rays from the lens to the hologram's corners and the packets that run down them, in cells. */
 const RAYS = 9
 const PACKET_LENGTH = 0.2
-/** How far the satellite drifts toward the mouse, in CSS pixels. */
-const STEER = 14
+/** The tracking bundle's half-width where it enters the frame, in CSS pixels; the hologram's shaft starts as wide. */
+const BUNDLE = 6
 const BEAM_FRAME_TIME = 1000 / 30
+/** Aiming and tracking need the display's own rate; the idle stream stays at 30 fps. */
+const TRACK_FRAME_TIME = 1000 / 60
 
 /**
  * The emitter's light pyramid, dithered on the satellite's own raster: its base is the hologram's top
  * edge, so the outer rays always land on the frame's corners. Power adds dots and reach, never opacity.
- * While powered, packets stream down the rays and the satellite leans toward the mouse; the apex follows it.
+ * While powered, packets stream down the rays and the satellite turns toward the mouse around its lens.
+ * Over the hologram, the pyramid pours its energy into a narrow bundle aimed at the cursor; the
+ * hologram carries that bundle on from the frame's top edge.
  */
 export class AboutBeam {
   private readonly context: CanvasRenderingContext2D
@@ -193,17 +229,19 @@ export class AboutBeam {
     this.sync()
   })
   private readonly motion = matchMedia('(prefers-reduced-motion: reduce)')
-  private readonly finePointer = matchMedia('(hover: hover) and (pointer: fine)')
   private image: ImageData | null = null
   private light = 0
   private visible = false
   private frame = 0
   private last = 0
   private time = 0
-  private steer = 0
-  private steerTarget = 0
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly satellite: HTMLElement) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly satellite: HTMLElement,
+    private readonly model: AboutSatellite,
+    private readonly tracker: AboutTracker,
+  ) {
     this.context = canvas.getContext('2d')!
     const rgb = getComputedStyle(canvas).getPropertyValue('--scene-ink-rgb').trim().split(/\s+/).map(Number)
     this.ink = new Uint32Array(new Uint8Array([...rgb, 255]).buffer)[0]
@@ -211,8 +249,6 @@ export class AboutBeam {
     this.visibility.observe(canvas)
     this.motion.addEventListener('change', this.sync)
     document.addEventListener('visibilitychange', this.sync)
-    window.addEventListener('pointermove', this.point, { passive: true })
-    document.documentElement.addEventListener('pointerleave', this.release)
   }
 
   draw(light: number): void {
@@ -233,29 +269,24 @@ export class AboutBeam {
     }
     cancelAnimationFrame(this.frame)
     this.frame = this.last = 0
-    this.steer = this.steerTarget = 0
+    this.tracker.reset()
+    this.model.aim(0, 0, 0)
     this.satellite.style.removeProperty('--steer-x')
     this.paint()
   }
 
-  private point = (event: PointerEvent): void => {
-    if (event.pointerType !== 'mouse' || !this.finePointer.matches) return
-    this.steerTarget = (event.clientX / window.innerWidth - 0.5) * 2 * STEER
-  }
-
-  private release = (): void => { this.steerTarget = 0 }
-
   private tick = (now: number): void => {
     this.frame = requestAnimationFrame(this.tick)
     const elapsed = this.last ? now - this.last : BEAM_FRAME_TIME
-    if (elapsed < BEAM_FRAME_TIME - 1) return
+    const tracker = this.tracker
+    tracker.update(now)
+    if (elapsed < (tracker.busy ? TRACK_FRAME_TIME : BEAM_FRAME_TIME) - 1) return
     this.last = now
     const dt = Math.min(0.1, elapsed / 1000)
     this.time = (this.time + dt) % 600
-    this.steer += (this.steerTarget - this.steer) * -Math.expm1(-dt / 0.42)
-    if (Math.abs(this.steerTarget - this.steer) < 0.05) this.steer = this.steerTarget
+    this.model.aim(tracker.roll.x, tracker.yaw.x, tracker.pitch.x)
     // Relative offset: the flight transform and the float keyframes keep their own properties.
-    this.satellite.style.setProperty('--steer-x', `${this.steer.toFixed(2)}px`)
+    this.satellite.style.setProperty('--steer-x', `${tracker.steer.x.toFixed(2)}px`)
     this.paint()
   }
 
@@ -272,14 +303,20 @@ export class AboutBeam {
   }
 
   private paint(): void {
-    const { image, light } = this
+    const { image, light, tracker } = this
     if (!image) return
     const pixels = new Uint32Array(image.data.buffer)
     const { width: w, height: h } = image
     pixels.fill(0)
     const cell = Math.max(1, this.satellite.offsetWidth / WIDTH)
-    const apex = w / 2 + this.steer / cell
     const streaming = this.frame !== 0
+    const apex = w / 2 + (streaming ? tracker.steer.x : 0) / cell
+    // The bundle hands over to the hologram's shaft, which retracts into the reticle on lock.
+    const focus = streaming ? tracker.focus * (1 - Math.min(1, tracker.lock / 0.6)) : 0
+    const box = this.canvas.getBoundingClientRect()
+    const entry = box.width ? ((tracker.entry - box.left) / box.width) * w : apex
+    const spread = BUNDLE / cell
+    const bundleLeft = Math.hypot(1, (entry - spread - apex) / h), bundleRight = Math.hypot(1, (entry + spread - apex) / h)
     // The pyramid grows down from the lens; its front and its outer rays stay denser than the fill.
     const reach = h * (0.25 + 0.75 * light)
     for (let y = 0; light > 0 && y < Math.min(h, Math.ceil(reach)); y++) {
@@ -287,7 +324,8 @@ export class AboutBeam {
       const left = apex - apex * t, right = apex + (w - apex) * t
       // Horizontal offsets turn into distances across each ray, so the flat outer rays stay unbroken.
       const leftWidth = Math.hypot(1, apex / h), rightWidth = Math.hypot(1, (w - apex) / h)
-      const fill = 0.1 - 0.07 * t
+      // Focusing drains the fill and the idle packets into the bundle; the outer rays hold the frame.
+      const fill = (0.1 - 0.07 * t) * (1 - 0.4 * focus)
       const front = Math.max(0, 1 - (reach - y - 0.5) / 3)
       const row = (y % TILE) * TILE
       // Each packet is a short dash on its ray; the rays fan evenly across the base.
@@ -297,8 +335,15 @@ export class AboutBeam {
         const along = head - t
         const target = ((i + 0.5) / RAYS) * w
         if (along >= 0 && along < PACKET_LENGTH) {
-          packets.push(apex + (target - apex) * t, 0.8 * Math.hypot(1, (target - apex) / h), 1 - along / PACKET_LENGTH)
+          packets.push(apex + (target - apex) * t, 0.8 * Math.hypot(1, (target - apex) / h), (1 - along / PACKET_LENGTH) * (1 - 0.6 * focus))
         }
+      }
+      // The bundle: two hard edges, a dense core and fast packets, all converging on the lens.
+      const bLeft = apex + (entry - spread - apex) * t, bRight = apex + (entry + spread - apex) * t
+      let burst = 0
+      for (let i = 0; focus > 0 && i < 3; i++) {
+        const along = (this.time * 2.6 + i / 3) % 1 - t
+        if (along >= 0 && along < 0.22) burst = Math.max(burst, 1 - along / 0.22)
       }
       for (let x = Math.max(0, Math.floor(left)); x < Math.min(w, Math.ceil(right)); x++) {
         const center = x + 0.5
@@ -308,7 +353,13 @@ export class AboutBeam {
         for (let k = 0; k < packets.length; k += 3) {
           if (Math.abs(center - packets[k]) < packets[k + 1]) packet = Math.max(packet, packets[k + 2])
         }
-        const tone = 255 * light * Math.max(fill, edge, front * 0.86, packet * 0.9)
+        let bundle = 0
+        if (focus > 0 && center >= bLeft - 1 && center <= bRight + 1) {
+          const rim = Math.min(Math.abs(center - bLeft) / bundleLeft, Math.abs(bRight - center) / bundleRight)
+          const inside = center >= bLeft && center <= bRight
+          bundle = focus * Math.max(rim < 0.75 ? 0.7 : 0, inside ? 0.08 + 0.12 * t + burst * 0.45 : 0)
+        }
+        const tone = 255 * light * Math.max(fill, edge, front * 0.86, packet * 0.9, bundle)
         if (tone > THRESHOLDS[row + x % TILE]) pixels[y * w + x] = this.ink
       }
     }
@@ -321,7 +372,5 @@ export class AboutBeam {
     this.visibility.disconnect()
     this.motion.removeEventListener('change', this.sync)
     document.removeEventListener('visibilitychange', this.sync)
-    window.removeEventListener('pointermove', this.point)
-    document.documentElement.removeEventListener('pointerleave', this.release)
   }
 }

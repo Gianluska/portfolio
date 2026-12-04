@@ -1,6 +1,7 @@
 import { CONTACT_TITLE_START, smooth, span } from './SceneGeometry'
 import { AboutBeam, AboutSatellite } from './AboutSatellite'
 import { AboutSignal } from './AboutSignal'
+import { AboutTracker } from './AboutTracker'
 import { AboutDecode, AboutTelemetry } from './AboutReadout'
 import { overviewCameraEase, riseEase } from '../lib/ease'
 
@@ -56,6 +57,7 @@ export class SceneScroll {
   private readonly beam: AboutBeam
   private readonly projection: HTMLElement
   private readonly signal: AboutSignal
+  private readonly tracker: AboutTracker
   private readonly decode: AboutDecode
   private readonly telemetry: AboutTelemetry
   private readonly projectorVisibility = new IntersectionObserver(([entry]) => {
@@ -92,13 +94,16 @@ export class SceneScroll {
     this.backToAbout = contact.querySelector<HTMLButtonElement>('.contact-return')!
     this.satellite = about.querySelector<HTMLCanvasElement>('.about-satellite')!
     this.satelliteModel = new AboutSatellite(this.satellite)
-    this.beam = new AboutBeam(about.querySelector<HTMLCanvasElement>('.about-beam')!, this.satellite)
     const hologram = about.querySelector<HTMLElement>('.about-hologram')!
+    const beam = about.querySelector<HTMLCanvasElement>('.about-beam')!
     this.projection = hologram.querySelector<HTMLElement>('.about-projection-content')!
     this.portraitColor = hologram.querySelector<HTMLImageElement>('.about-portrait__original')!
-    this.signal = new AboutSignal(hologram.querySelector<HTMLCanvasElement>('.about-signal')!, hologram, this.portraitColor)
+    this.tracker = new AboutTracker(hologram, beam, this.portraitColor)
+    this.beam = new AboutBeam(beam, this.satellite, this.satelliteModel, this.tracker)
+    this.signal = new AboutSignal(hologram.querySelector<HTMLCanvasElement>('.about-signal')!, hologram, this.portraitColor, this.tracker)
     this.decode = new AboutDecode(this.projection)
     this.telemetry = new AboutTelemetry(hologram)
+    this.tracker.onTracking = (tracking) => this.telemetry.track(tracking)
     this.projectorVisibility.observe(this.satellite.parentElement!)
     document.addEventListener('visibilitychange', this.syncSignalVisibility)
     this.syncSignalVisibility()
@@ -312,6 +317,7 @@ export class SceneScroll {
     const scan = span(presence, HOLOGRAM_REVEAL)
     this.projection.style.clipPath = scan === 1 ? '' : `inset(0 0 ${(1 - scan) * 100}%)`
     this.signal.paint(scan, light)
+    this.tracker.setLive(light > 0, scan === 1)
     this.decode.paint(scan)
     this.telemetry.paint(light, scan)
     // Without the dot pass, the color photo fades in over its dither once the scan has passed it.
@@ -377,6 +383,7 @@ export class SceneScroll {
     this.paintGlitch(0)
     this.projectorVisibility.disconnect()
     this.signal.destroy()
+    this.tracker.destroy()
     this.decode.destroy()
     this.telemetry.destroy()
     this.beam.destroy()

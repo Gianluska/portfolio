@@ -1,4 +1,5 @@
 import { THRESHOLDS, TILE } from './CanvasPalette'
+import { RINGS, RING_LIFE, type AboutTracker } from './AboutTracker'
 
 /** CSS pixels per dot, the same pitch as the landscape's blue-noise thresholds. */
 const CELL = 2
@@ -17,6 +18,9 @@ uniform vec3 ink, charcoal;
 uniform vec4 portrait;
 uniform vec2 cursor;
 uniform float scan, power, time, hover, lens;
+// The tracker: shaft entry x, focus, lock hold, idle dim, reticle half-size, row tear, ring clock.
+uniform float entry, focus, hold, dwell, reticle, tear, clock;
+uniform vec4 rings[${RINGS}];
 uniform sampler2D photo, ranks;
 
 float hash(vec2 p) {
@@ -67,17 +71,74 @@ void main() {
       + debris + packet * 0.6 + lattice * ray * band(lead, 110.0) * 0.6));
   }
 
+  // Fast moves rip the rows around the cursor sideways; the copy and its hit targets never move.
+  float rip = 0.0;
+  if (tear > 0.01) {
+    // Only a few rows tear, and only a little: a flicker, not a smear across the copy.
+    float row = hash(vec2(floor(p.y / 6.0), floor(time * 24.0)));
+    rip = 2.0 * floor(step(0.8, row) * (row - 0.9) * 10.0 * tear * exp(-pow((p.y - cursor.y) / 40.0, 2.0)) * 12.0 / 2.0);
+  }
+  vec2 q = p - vec2(rip, 0.0);
+
   // Probe the signal around the mouse without moving the article or its hit targets.
-  vec2 delta = p - cursor;
+  vec2 delta = q - cursor;
   float probe = 0.0;
   float rows = 0.0;
   if (hover > 0.01) {
     vec2 falloff = delta / vec2(107.0, 33.0);
-    probe = hover * exp(-dot(falloff, falloff));
+    // The tracker's reticle takes over from the probe; it only lingers outside the panel's focus.
+    probe = hover * (1.0 - 0.75 * focus) * exp(-dot(falloff, falloff));
     rows = band(delta.y + 8.0, 2.2) * 0.2 + band(delta.y - 1.0, 2.8) * 0.28 + band(delta.y - 10.0, 2.0) * 0.15;
   }
   float ambient = lock * aperture * (carrier * (0.03 + step(0.9, grain) * 0.09) + probe * (0.04 + rows));
   vec4 color = energy > rank || ambient > twinkle ? vec4(ink, 1.0) : vec4(0.0);
+  float checker = mod(cell.x + cell.y, 2.0);
+
+  // The wake: every ring spreads from where the cursor passed; a lock ping is faster and stronger.
+  float wake = 0.0, crest = 0.0;
+  for (int i = 0; i < ${RINGS}; i++) {
+    vec4 ring = rings[i];
+    float age = clock - ring.z;
+    if (age < 0.0 || age > ${RING_LIFE.toFixed(2)}) continue;
+    float d = length(q - ring.xy) - (4.0 + age * (ring.w > 1.0 ? 380.0 : 240.0));
+    float fade = min(ring.w, 1.0) * exp(-age * 2.3) * (1.0 - age / ${RING_LIFE.toFixed(2)});
+    wake = max(wake, fade * 0.5 * band(d, 2.0));
+    crest = max(crest, fade * band(d + 4.0, 8.0));
+  }
+
+  // The shaft carries the satellite's bundle from the frame's top edge down to the cursor, narrowing
+  // to a point; on lock it retracts top-down into the reticle.
+  float shaft = 0.0;
+  if (focus > 0.01 && cursor.y > 0.0 && p.y <= cursor.y) {
+    float s = p.y / cursor.y;
+    float width = mix(4.0, 1.0, pow(s, 0.85));
+    float across = abs(p.x - mix(entry, cursor.x, s));
+    float shown = focus * step(hold, s);
+    float edges = band(across - width, 1.2) * checker * 0.5;
+    float run = band(fract(s * 2.2 - time * 3.1) - 0.5, 0.08) * step(across, 1.0) * 0.6;
+    shaft = shown * max(edges, run);
+  }
+
+  // The reticle: corner brackets that open with speed and snap shut, overshooting, when the cursor holds.
+  float sight = 0.0;
+  if (focus > 0.01) {
+    // Snap to the dot grid so one-cell rules stay unbroken wherever the cursor lands.
+    vec2 aim = (floor(cursor / 2.0) + 0.5) * 2.0;
+    vec2 d = abs(p - aim);
+    float r = max(reticle, 4.0), arm = max(7.0, r * 0.5);
+    float vertical = step(abs(d.x - r), 1.0) * step(r - arm, d.y) * step(d.y, r + 1.0);
+    float horizontal = step(abs(d.y - r), 1.0) * step(r - arm, d.x) * step(d.x, r + 1.0);
+    // Dotted brackets, a touch denser once it holds; long holds fade them back so reading stays calm.
+    float bracket = max(vertical, horizontal) * checker * (0.55 + 0.35 * hold);
+    // Short ticks on the four axes while it still searches.
+    float ticks = max(step(d.x, 1.0) * step(r + 5.0, d.y) * step(d.y, r + 9.0),
+      step(d.y, 1.0) * step(r + 5.0, d.x) * step(d.x, r + 9.0)) * checker * 0.6 * (1.0 - hold);
+    float pip = step(length(p - aim), 2.0) * (1.0 - hold) * 0.7;
+    sight = focus * (1.0 - 0.85 * dwell) * max(max(bracket, ticks), pip);
+  }
+  // Every overlay is a sparse checker of dots, so the copy and the photo always read through it.
+  bool overlay = wake * checker > rank || shaft > rank || sight > rank;
+  if (overlay) color = vec4(ink, 1.0);
 
   vec2 tex = (p - portrait.xy) / max(portrait.zw, vec2(1.0));
   if (portrait.z > 0.0 && all(greaterThanEqual(tex, vec2(0.0))) && all(lessThan(tex, vec2(1.0)))) {
@@ -85,9 +146,11 @@ void main() {
     float behind = scan * size.y - p.y;
     float settle = max(smoothstep(7.0, 81.0, behind), lock);
     float tearing = (hash(vec2(floor(p.y / 4.0), tick * 2.0)) - 0.5) * (1.0 - settle) * 29.0;
-    vec2 sampleUV = clamp(tex + vec2(2.0 * floor(tearing / 2.0) / portrait.z, 0.0), vec2(0.0), vec2(1.0));
+    vec2 shifted = (q - portrait.xy) / max(portrait.zw, vec2(1.0));
+    vec2 sampleUV = clamp(shifted + vec2(2.0 * floor(tearing / 2.0) / portrait.z, 0.0), vec2(0.0), vec2(1.0));
     vec3 lightness = vec3(0.2126, 0.7152, 0.0722);
-    float luminance = dot(texture(photo, sampleUV).rgb, lightness);
+    vec3 source = texture(photo, sampleUV).rgb;
+    float luminance = dot(source, lightness);
     float neighbor = dot(texture(photo, sampleUV + vec2(2.5) / portrait.zw).rgb, lightness);
     float relief = smoothstep(0.02, 0.16, abs(luminance - neighbor));
     // A contrast curve keeps the face readable in two inks: mid-tones lean dark so skin keeps its shading.
@@ -104,17 +167,25 @@ void main() {
       float radius = 66.0;
       float reach = length(delta);
       reveal *= 1.0 - lock * lens * (1.0 - smoothstep(radius - 26.0, radius, reach));
+      // Each passing crest of the wake turns the color back into dots for a moment.
+      reveal *= 1.0 - lock * min(1.0, crest * 0.7);
       outputColor = reveal > order ? vec4(0.0) : vec4(lit ? ink : charcoal, 1.0);
+      // Ripped rows carry the real color sideways; whatever slides off the photo leaves bare ground.
+      if (rip != 0.0 && reveal > order) {
+        bool off = any(lessThan(shifted, vec2(0.0))) || any(greaterThanEqual(shifted, vec2(1.0)));
+        outputColor = vec4(off ? charcoal : source, 1.0);
+      }
       // The lens rim is a dotted ring on a checker of cells, like the frame's rules.
-      float rim = lock * lens * band(reach - radius - 4.0, 1.8) * mod(cell.x + cell.y, 2.0);
-      if (rim > rank * 0.8) outputColor = vec4(ink, 1.0);
+      float rim = lock * lens * band(reach - radius - 4.0, 1.8) * checker;
+      if (rim > rank * 0.8 || overlay) outputColor = vec4(ink, 1.0);
       return;
     }
   }
   outputColor = color;
 }`
 
-const UNIFORMS = ['resolution', 'size', 'ink', 'charcoal', 'portrait', 'cursor', 'scan', 'power', 'time', 'hover', 'lens', 'photo', 'ranks'] as const
+const UNIFORMS = ['resolution', 'size', 'ink', 'charcoal', 'portrait', 'cursor', 'scan', 'power', 'time', 'hover', 'lens', 'photo', 'ranks',
+  'entry', 'focus', 'hold', 'dwell', 'reticle', 'tear', 'clock', 'rings'] as const
 
 function compile(gl: WebGL2RenderingContext, kind: number, source: string): WebGLShader | null {
   const shader = gl.createShader(kind)!
@@ -198,7 +269,12 @@ export class AboutSignal {
   })
   private readonly resize = new ResizeObserver(() => { this.dirty = true })
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly panel: HTMLElement, private readonly photo: HTMLImageElement) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly panel: HTMLElement,
+    private readonly photo: HTMLImageElement,
+    private readonly tracker: AboutTracker,
+  ) {
     this.visibility.observe(panel)
     this.resize.observe(canvas)
     this.resize.observe(photo)
@@ -249,7 +325,7 @@ export class AboutSignal {
     const { gl, u, image } = this.pass
     // Throttle the quiet hold; acquisition and the pointer still get a full refresh rate.
     const elapsed = this.last ? now - this.last : 16
-    if (this.last && elapsed < 32 && this.scan === 1 && !this.pointing && this.hover < 0.01) {
+    if (this.last && elapsed < 32 && this.scan === 1 && !this.pointing && this.hover < 0.01 && !this.tracker.busy) {
       this.frame = requestAnimationFrame(this.draw)
       return
     }
@@ -283,6 +359,16 @@ export class AboutSignal {
     gl.uniform1f(u.scan, this.scan)
     gl.uniform1f(u.power, this.power)
     gl.uniform1f(u.time, this.time)
+    const tracker = this.tracker
+    tracker.update(now)
+    gl.uniform1f(u.entry, tracker.entry - this.canvas.getBoundingClientRect().left)
+    gl.uniform1f(u.focus, tracker.focus)
+    gl.uniform1f(u.hold, tracker.lock)
+    gl.uniform1f(u.dwell, tracker.dwell)
+    gl.uniform1f(u.reticle, tracker.reticle.x)
+    gl.uniform1f(u.tear, tracker.tear)
+    gl.uniform1f(u.clock, tracker.clock)
+    gl.uniform4fv(u.rings, tracker.rings)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     this.panel.setAttribute('data-gl-signal', '')
     this.panel.toggleAttribute('data-gl-photo', this.imageReady)
