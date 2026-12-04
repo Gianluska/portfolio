@@ -7,6 +7,7 @@ import { ReadingClearing } from './ReadingClearing'
 import { ContactRocket, type Exhaust } from './ContactRocket'
 import { aboutReveal, cameraTravel, CONTACT_GLOBE, CONTACT_TITLE_START, HORIZON, PARALLAX_GAIN, smooth, span, SUN_AT_REST, sunRadius, sunX } from './SceneGeometry'
 import { flightEase, overviewRotationEase } from '../lib/ease'
+import { sound } from '../lib/sound'
 
 const SUNRISE = 3.04
 const FRAME_TIME = 1000 / 60
@@ -201,6 +202,7 @@ export class FieldScene {
     if (this.motion.matches || this.orbitPulseStart !== null) return
     this.orbitPulseStart = this.clock
     this.nextPaint = 0
+    sound.play('glow')
   }
 
   private finishFlight(): void {

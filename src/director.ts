@@ -6,6 +6,7 @@ import { FieldScene } from './components/FieldScene'
 import { AsciiHero } from './components/AsciiHero'
 import { SceneScroll } from './components/SceneScroll'
 import { OrbitIndex } from './components/OrbitIndex'
+import { SoundControls } from './components/SoundControls'
 import type { HeatTitle } from './components/HeatTitle'
 import { approvedIntroEffects } from './data/intro-effects'
 import { work } from './data/work'
@@ -22,6 +23,7 @@ interface DirectorRefs {
   about: HTMLElement
   contact: HTMLElement
   tiltButton: HTMLButtonElement
+  soundButton: HTMLButtonElement
 }
 
 /** Runs the ASCII intro and connects page navigation to the scene. */
@@ -34,12 +36,14 @@ export class Director {
   private hero: AsciiHero
   private navigation: SceneScroll
   private orbit: OrbitIndex
+  private soundControls: SoundControls
   private heatTitle: HeatTitle | null = null
   private heatRequested = false
 
   constructor(refs: DirectorRefs) {
     this.refs = refs
     this.hero = new AsciiHero(refs.hero)
+    this.soundControls = new SoundControls(refs.soundButton)
     this.field = new FieldScene(
       refs.field,
       () => { void this.hero.start() },
@@ -131,6 +135,7 @@ export class Director {
 
   private showField(): void {
     this.refs.loader.hidden = true
+    this.soundControls.show()
     this.field.start(true)
     this.setPhase('idle')
   }
@@ -145,6 +150,7 @@ export class Director {
         refs.loader.hidden = true
         this.intro?.destroy()
         this.intro = null
+        this.soundControls.show()
         this.field.start()
       })
   }
@@ -158,5 +164,6 @@ export class Director {
     this.field.destroy()
     this.heatTitle?.destroy()
     this.hero.destroy()
+    this.soundControls.destroy()
   }
 }

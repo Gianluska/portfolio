@@ -4,6 +4,7 @@ import { AboutSignal } from './AboutSignal'
 import { AboutTracker } from './AboutTracker'
 import { AboutDecode, AboutTelemetry } from './AboutReadout'
 import { overviewCameraEase, riseEase } from '../lib/ease'
+import { sound } from '../lib/sound'
 
 /** The satellite arrives, powers its emitter, then scans in the About content. */
 const SATELLITE_ARRIVE = [0.02, 0.48] as const
@@ -130,6 +131,7 @@ export class SceneScroll {
     if (inSpace === this.inSpace) return
     this.inSpace = inSpace
     this.moveFocus = true
+    sound.play(inSpace ? 'forward' : 'back')
     this.onDestination(inSpace)
   }
 
@@ -143,6 +145,7 @@ export class SceneScroll {
     this.moveFocus = true
     this.about.scrollTop = 0
     this.space.inert = true
+    sound.play('forward')
     this.onOverview(true)
   }
 
@@ -153,6 +156,7 @@ export class SceneScroll {
     this.about.inert = true
     const pending = this.overview === 0
     this.overviewPhase = pending ? 'closed' : 'returning'
+    sound.play('back')
     this.onOverview(false)
     // Turned back while the work was still setting: the camera never left, so nothing will repaint.
     if (pending) {
@@ -170,6 +174,7 @@ export class SceneScroll {
     this.moveFocus = true
     this.contact.scrollTop = 0
     this.about.inert = true
+    sound.play('forward')
     this.onContact(true)
   }
 
@@ -179,6 +184,7 @@ export class SceneScroll {
     this.moveFocus = true
     this.contact.inert = true
     this.contactPhase = 'returning'
+    sound.play('back')
     this.onContact(false)
   }
 

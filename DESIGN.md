@@ -94,6 +94,18 @@ Rolar ou deslizar para baixo no About, ou usar **Contact**, leva à última cena
 
 Quando o envio é confirmado, o botão mostra **Sent** com um check, e o foguete acelera para fora da tela. A distorção para depois que ele sai. Ao editar uma nova mensagem, o botão volta a **Send** e outro foguete sobe desde a base, à frente do globo, assim que o anterior sai. Com movimento reduzido, o foguete some e volta sem se deslocar.
 
+## Som
+
+O som só responde a ações, sem ruído de fundo nem loops, e evita timbres tecnológicos ou retrô: são sinos suaves com reverb e sopros de ar, todos em ré maior pentatônico. Ele começa desligado; o botão **Sound** no canto superior direito, visível depois da abertura, liga e desliga, e a escolha fica salva. As vozes são sintetizadas pela `@web-kits/audio` (MIT) a partir de `src/data/sound-patch.ts`, sem arquivos de áudio; os sinos seguem o pack organic do registro dela.
+
+- Avançar de cena (subida, About, Contact): um sopro de ar que sobe, seguido de dois sinos, ré e lá, que se abrem.
+- Voltar: o sopro desce e os sinos descem de lá para ré.
+- Trocar a empresa no carrossel: um sino curto com um leve roçar de ar; cada empresa tem a sua nota da escala, então percorrer a lista forma uma melodia.
+- Insistir além da primeira ou da última empresa: um toque grave e abafado.
+- Pulsar o sol: um acorde morno que cresce e se apaga com a onda de luz.
+- Mensagem enviada: arpejo ascendente; falha: duas notas descendo.
+- O próprio botão: duas notas subindo ao ligar e descendo ao desligar.
+
 ## Movimento reduzido
 
 A logo permanece estática. A cena mostra o sol já alto e alterna diretamente entre campo e espaço, sem preparação, voo nem paralaxe. Em órbita, a troca de empresa é instantânea, sem giro animado, pulso, poente ou nascente. Ocultar a aba pausa a animação; desmontar cancela o frame e remove os listeners.

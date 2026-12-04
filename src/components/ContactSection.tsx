@@ -1,5 +1,6 @@
 import { useState, type SubmitEvent } from 'react'
 import { contact } from '../data/contact'
+import { sound } from '../lib/sound'
 import './contact.css'
 
 type Status = 'idle' | 'sending' | 'sent' | 'failed' | 'unconfigured'
@@ -22,7 +23,10 @@ export default function ContactSection({ onSentChange }: { onSentChange: (sent: 
     event.preventDefault()
     const form = event.currentTarget
     if (sending || sent) return
-    if (!contact.endpoint) return setStatus('unconfigured')
+    if (!contact.endpoint) {
+      sound.play('error')
+      return setStatus('unconfigured')
+    }
     setStatus('sending')
     try {
       const response = await fetch(contact.endpoint, {
@@ -32,10 +36,12 @@ export default function ContactSection({ onSentChange }: { onSentChange: (sent: 
       })
       if (!response.ok) throw new Error(`${response.status}`)
     } catch {
+      sound.play('error')
       setStatus('failed')
       return
     }
     form.reset()
+    sound.play('sent')
     setStatus('sent')
     onSentChange(true)
   }

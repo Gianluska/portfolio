@@ -33,6 +33,9 @@ Escopo: abertura ASCII, amanhecer 1-bit no campo, subida pelas camadas da atmosf
 | `src/components/CanvasPalette.ts` | Quantização 1-bit com orçamento fixo de pixels |
 | `src/data/work.ts` | Cinco experiências em empresas fictícias (placeholder) exibidas em órbita |
 | `src/lib/env.ts` | Movimento reduzido e opção de pular a intro |
+| `src/lib/sound.ts` | Toca o patch nas ações, desligado por padrão |
+| `src/data/sound-patch.ts` | Vozes sintetizadas (`@web-kits/audio`) e seus níveis |
+| `src/components/SoundControls.ts` | Botão Sound e preferência salva |
 | `src/tailwind.css` | Entrada do Tailwind, fontes, tema e animações |
 | `src/types/tte-js.d.ts` | Tipos da API tte.js utilizada na abertura |
 | `scripts/build-glyphs.ts` | Geração das variantes FIGlet por letra |

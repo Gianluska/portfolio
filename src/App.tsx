@@ -44,6 +44,7 @@ export default function App() {
         about: $('.about-view'),
         contact: $('.contact-view'),
         tiltButton: el.querySelector<HTMLButtonElement>('.tilt-button')!,
+        soundButton: el.querySelector<HTMLButtonElement>('.sound-button')!,
       },
     )
     scene.current = director
@@ -168,12 +169,24 @@ export default function App() {
         <AboutSection />
         <ContactSection onSentChange={(sent) => scene.current?.setContactSent(sent)} />
       </main>
-      <button type="button" className={`${sceneAction} tilt-button fixed top-[max(8px,env(safe-area-inset-top))] right-[max(8px,env(safe-area-inset-right))] z-4 bg-scene ring-1 ring-scene-ink/35 ring-inset [&[hidden]]:hidden`} hidden>
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true">
-          <rect x="3.5" y="1.5" width="5" height="9" rx="1" transform="rotate(25 6 6)" />
-        </svg>
-        Enable tilt
-      </button>
+      <div className="pointer-events-none fixed top-[max(8px,env(safe-area-inset-top))] right-[max(8px,env(safe-area-inset-right))] z-4 flex flex-row-reverse items-center gap-2">
+        <button type="button" className="sound-button group/sound scene-button pointer-events-auto flex min-h-11 w-fit cursor-pointer items-center gap-2 border-0 bg-transparent px-3 font-mono text-xs
+          text-scene-muted hover:text-scene-ink aria-pressed:text-scene-ink focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-scene-ink [&[hidden]]:hidden" aria-label="Sound" aria-pressed="false" hidden>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M1.5 4.5h2l3-2.5v8l-3-2.5h-2z" />
+            <path className="group-aria-pressed/sound:hidden" d="M8.5 4.5l3 3M11.5 4.5l-3 3" />
+            <path className="hidden group-aria-pressed/sound:inline" d="M8.5 4.2a2.5 2.5 0 0 1 0 3.6M10 2.8a4.5 4.5 0 0 1 0 6.4" />
+          </svg>
+          <span className="group-aria-pressed/sound:hidden" aria-hidden="true">Sound off</span>
+          <span className="hidden group-aria-pressed/sound:inline" aria-hidden="true">Sound on</span>
+        </button>
+        <button type="button" className={`${sceneAction} tilt-button bg-scene ring-1 ring-scene-ink/35 ring-inset [&[hidden]]:hidden`} hidden>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true">
+            <rect x="3.5" y="1.5" width="5" height="9" rx="1" transform="rotate(25 6 6)" />
+          </svg>
+          Enable tilt
+        </button>
+      </div>
     </div>
   )
 }

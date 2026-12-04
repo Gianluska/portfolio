@@ -2,6 +2,7 @@ import { gsap, riseEase, setEase } from '../lib/ease'
 import { EARTH_BEARING, earthLimbRadius, earthViewSpan, limbAt, limbDrop, smooth, SUN_AT_REST, sunRadius } from './SceneGeometry'
 import { revealDither } from './DitherReveal'
 import type { WorkItem } from '../data/work'
+import { sound } from '../lib/sound'
 
 const TURN_SECONDS = 0.95
 const ENTER_AT = 0.94
@@ -435,6 +436,7 @@ export class OrbitIndex {
     if (keepFocus && !fromPointer) this.buttons[next].focus({ preventScroll: true })
     this.spin(next)
     if (!changed) return
+    sound.turn(next)
     this.status.textContent = `${next + 1} of ${this.work.length}: ${this.work[next].name}`
   }
 
@@ -467,6 +469,7 @@ export class OrbitIndex {
 
   /** At either end the planet leans toward the missing item and springs back. */
   private bump(direction: number): void {
+    sound.play('edge')
     if (this.motion.matches) return
     this.turnTween?.kill()
     this.turnTween = gsap.timeline({ onUpdate: this.layoutArc })
