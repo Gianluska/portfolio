@@ -172,24 +172,90 @@ export class AboutSatellite {
   }
 }
 
-/** The emitter's cone, dithered on the satellite's own raster: power adds dots and reach, never opacity. */
+/** Rays from the lens to the hologram's corners and the packets that run down them, in cells. */
+const RAYS = 9
+const PACKET_LENGTH = 0.2
+/** How far the satellite drifts toward the mouse, in CSS pixels. */
+const STEER = 14
+const BEAM_FRAME_TIME = 1000 / 30
+
+/**
+ * The emitter's light pyramid, dithered on the satellite's own raster: its base is the hologram's top
+ * edge, so the outer rays always land on the frame's corners. Power adds dots and reach, never opacity.
+ * While powered, packets stream down the rays and the satellite leans toward the mouse; the apex follows it.
+ */
 export class AboutBeam {
   private readonly context: CanvasRenderingContext2D
   private readonly ink: number
   private readonly observer = new ResizeObserver(() => this.resize())
+  private readonly visibility = new IntersectionObserver(([entry]) => {
+    this.visible = entry.isIntersecting
+    this.sync()
+  })
+  private readonly motion = matchMedia('(prefers-reduced-motion: reduce)')
+  private readonly finePointer = matchMedia('(hover: hover) and (pointer: fine)')
   private image: ImageData | null = null
   private light = 0
+  private visible = false
+  private frame = 0
+  private last = 0
+  private time = 0
+  private steer = 0
+  private steerTarget = 0
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly satellite: HTMLElement) {
     this.context = canvas.getContext('2d')!
     const rgb = getComputedStyle(canvas).getPropertyValue('--scene-ink-rgb').trim().split(/\s+/).map(Number)
     this.ink = new Uint32Array(new Uint8Array([...rgb, 255]).buffer)[0]
     this.observer.observe(canvas)
+    this.visibility.observe(canvas)
+    this.motion.addEventListener('change', this.sync)
+    document.addEventListener('visibilitychange', this.sync)
+    window.addEventListener('pointermove', this.point, { passive: true })
+    document.documentElement.addEventListener('pointerleave', this.release)
   }
 
   draw(light: number): void {
     if (light === this.light) return
     this.light = light
+    this.sync()
+    if (!this.frame) this.paint()
+  }
+
+  private get animated(): boolean {
+    return this.light > 0 && this.visible && !document.hidden && !this.motion.matches
+  }
+
+  private sync = (): void => {
+    if (this.animated) {
+      this.frame ||= requestAnimationFrame(this.tick)
+      return
+    }
+    cancelAnimationFrame(this.frame)
+    this.frame = this.last = 0
+    this.steer = this.steerTarget = 0
+    this.satellite.style.removeProperty('--steer-x')
+    this.paint()
+  }
+
+  private point = (event: PointerEvent): void => {
+    if (event.pointerType !== 'mouse' || !this.finePointer.matches) return
+    this.steerTarget = (event.clientX / window.innerWidth - 0.5) * 2 * STEER
+  }
+
+  private release = (): void => { this.steerTarget = 0 }
+
+  private tick = (now: number): void => {
+    this.frame = requestAnimationFrame(this.tick)
+    const elapsed = this.last ? now - this.last : BEAM_FRAME_TIME
+    if (elapsed < BEAM_FRAME_TIME - 1) return
+    this.last = now
+    const dt = Math.min(0.1, elapsed / 1000)
+    this.time = (this.time + dt) % 600
+    this.steer += (this.steerTarget - this.steer) * -Math.expm1(-dt / 0.42)
+    if (Math.abs(this.steerTarget - this.steer) < 0.05) this.steer = this.steerTarget
+    // Relative offset: the flight transform and the float keyframes keep their own properties.
+    this.satellite.style.setProperty('--steer-x', `${this.steer.toFixed(2)}px`)
     this.paint()
   }
 
@@ -211,18 +277,38 @@ export class AboutBeam {
     const pixels = new Uint32Array(image.data.buffer)
     const { width: w, height: h } = image
     pixels.fill(0)
-    // The cone grows down from the lens; its front and its sides stay denser than the fill.
+    const cell = Math.max(1, this.satellite.offsetWidth / WIDTH)
+    const apex = w / 2 + this.steer / cell
+    const streaming = this.frame !== 0
+    // The pyramid grows down from the lens; its front and its outer rays stay denser than the fill.
     const reach = h * (0.25 + 0.75 * light)
     for (let y = 0; light > 0 && y < Math.min(h, Math.ceil(reach)); y++) {
       const t = (y + 0.5) / h
-      const half = 2.5 + (w / 2 - 2.5) * t
-      const fill = 0.44 - 0.33 * t
+      const left = apex - apex * t, right = apex + (w - apex) * t
+      // Horizontal offsets turn into distances across each ray, so the flat outer rays stay unbroken.
+      const leftWidth = Math.hypot(1, apex / h), rightWidth = Math.hypot(1, (w - apex) / h)
+      const fill = 0.1 - 0.07 * t
       const front = Math.max(0, 1 - (reach - y - 0.5) / 3)
       const row = (y % TILE) * TILE
-      for (let x = Math.max(0, Math.floor(w / 2 - half)); x < Math.min(w, Math.ceil(w / 2 + half)); x++) {
-        const inside = half - Math.abs(x + 0.5 - w / 2)
-        if (inside < 0) continue
-        const tone = 255 * light * Math.max(fill, inside < 1.25 ? 0.62 : 0, front * 0.86)
+      // Each packet is a short dash on its ray; the rays fan evenly across the base.
+      const packets: number[] = []
+      for (let i = 0; streaming && i < RAYS; i++) {
+        const head = (this.time * (0.62 + 0.11 * ((i * 5) % RAYS) / RAYS) + i * 0.381) % 1
+        const along = head - t
+        const target = ((i + 0.5) / RAYS) * w
+        if (along >= 0 && along < PACKET_LENGTH) {
+          packets.push(apex + (target - apex) * t, 0.8 * Math.hypot(1, (target - apex) / h), 1 - along / PACKET_LENGTH)
+        }
+      }
+      for (let x = Math.max(0, Math.floor(left)); x < Math.min(w, Math.ceil(right)); x++) {
+        const center = x + 0.5
+        if (center < left || center > right) continue
+        const edge = (center - left) / leftWidth < 0.9 || (right - center) / rightWidth < 0.9 ? 0.92 : 0
+        let packet = 0
+        for (let k = 0; k < packets.length; k += 3) {
+          if (Math.abs(center - packets[k]) < packets[k + 1]) packet = Math.max(packet, packets[k + 2])
+        }
+        const tone = 255 * light * Math.max(fill, edge, front * 0.86, packet * 0.9)
         if (tone > THRESHOLDS[row + x % TILE]) pixels[y * w + x] = this.ink
       }
     }
@@ -230,6 +316,12 @@ export class AboutBeam {
   }
 
   destroy(): void {
+    cancelAnimationFrame(this.frame)
     this.observer.disconnect()
+    this.visibility.disconnect()
+    this.motion.removeEventListener('change', this.sync)
+    document.removeEventListener('visibilitychange', this.sync)
+    window.removeEventListener('pointermove', this.point)
+    document.documentElement.removeEventListener('pointerleave', this.release)
   }
 }

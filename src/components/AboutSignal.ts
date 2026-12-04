@@ -16,7 +16,7 @@ uniform vec2 resolution, size;
 uniform vec3 ink, charcoal;
 uniform vec4 portrait;
 uniform vec2 cursor;
-uniform float scan, power, time, hover;
+uniform float scan, power, time, hover, lens;
 uniform sampler2D photo, ranks;
 
 float hash(vec2 p) {
@@ -84,25 +84,37 @@ void main() {
     // The photo follows the straight clip line, so the wobbling front can't uncover it early.
     float behind = scan * size.y - p.y;
     float settle = max(smoothstep(7.0, 81.0, behind), lock);
-    float tearing = (hash(vec2(floor(p.y / 4.0), tick * 2.0)) - 0.5) * ((1.0 - settle) * 29.0 + probe * 8.0);
+    float tearing = (hash(vec2(floor(p.y / 4.0), tick * 2.0)) - 0.5) * (1.0 - settle) * 29.0;
     vec2 sampleUV = clamp(tex + vec2(2.0 * floor(tearing / 2.0) / portrait.z, 0.0), vec2(0.0), vec2(1.0));
     vec3 lightness = vec3(0.2126, 0.7152, 0.0722);
     float luminance = dot(texture(photo, sampleUV).rgb, lightness);
     float neighbor = dot(texture(photo, sampleUV + vec2(2.5) / portrait.zw).rgb, lightness);
     float relief = smoothstep(0.02, 0.16, abs(luminance - neighbor));
-    bool lit = 0.14 + luminance * 0.68 + relief * 0.26 >= rank;
+    // A contrast curve keeps the face readable in two inks: mid-tones lean dark so skin keeps its shading.
+    bool lit = pow(smoothstep(0.1, 0.92, luminance), 1.4) * 0.96 + relief * 0.16 >= rank;
     if (behind <= 0.0) {
       // Ahead of the front, only scattered phosphor arrives over empty ground.
       if (lit && live * smoothstep(-24.0, 32.0, behind) * 0.72 > twinkle) color = vec4(ink, 1.0);
-    } else if (live * (1.0 - settle) + probe * 0.85 * lock > order) {
-      // Behind it the phosphor gives way to the real photo cell by cell; the pointer brings it back.
-      color = vec4(lit ? ink : charcoal, 1.0);
+    } else {
+      // The dots open the photo first; the real color drifts down a little behind them and covers
+      // them cell by cell. As the signal locks, the color front catches up with the bottom edge.
+      float colorFront = mix(scan * size.y - 96.0, size.y + 44.0, lock);
+      float reveal = clamp((colorFront - p.y) / 44.0, 0.0, 1.0);
+      // At rest, a lens under the pointer brings the dots back, dissolving cell by cell at its rim.
+      float radius = 66.0;
+      float reach = length(delta);
+      reveal *= 1.0 - lock * lens * (1.0 - smoothstep(radius - 26.0, radius, reach));
+      outputColor = reveal > order ? vec4(0.0) : vec4(lit ? ink : charcoal, 1.0);
+      // The lens rim is a dotted ring on a checker of cells, like the frame's rules.
+      float rim = lock * lens * band(reach - radius - 4.0, 1.8) * mod(cell.x + cell.y, 2.0);
+      if (rim > rank * 0.8) outputColor = vec4(ink, 1.0);
+      return;
     }
   }
   outputColor = color;
 }`
 
-const UNIFORMS = ['resolution', 'size', 'ink', 'charcoal', 'portrait', 'cursor', 'scan', 'power', 'time', 'hover', 'photo', 'ranks'] as const
+const UNIFORMS = ['resolution', 'size', 'ink', 'charcoal', 'portrait', 'cursor', 'scan', 'power', 'time', 'hover', 'lens', 'photo', 'ranks'] as const
 
 function compile(gl: WebGL2RenderingContext, kind: number, source: string): WebGLShader | null {
   const shader = gl.createShader(kind)!
@@ -176,6 +188,9 @@ export class AboutSignal {
   private y = 0
   private hover = 0
   private pointing = false
+  /** The dot lens: eased in while the mouse is over the photo. */
+  private lens = 0
+  private overPhoto = false
   private readonly motion = matchMedia('(prefers-reduced-motion: reduce)')
   private readonly visibility = new IntersectionObserver(([entry]) => {
     this.visible = entry.isIntersecting
@@ -206,8 +221,9 @@ export class AboutSignal {
       cancelAnimationFrame(this.frame)
       this.frame = this.last = 0
       this.panel.removeAttribute('data-gl-signal')
-      this.pointing = false
-      this.hover = 0
+      this.panel.removeAttribute('data-gl-photo')
+      this.pointing = this.overPhoto = false
+      this.hover = this.lens = 0
       return
     }
     if (!this.frame) this.frame = requestAnimationFrame(this.draw)
@@ -219,9 +235,12 @@ export class AboutSignal {
     this.x = event.clientX - rect.left
     this.y = event.clientY - rect.top
     this.pointing = true
+    const photo = this.photo.getBoundingClientRect()
+    this.overPhoto = event.clientX >= photo.left - 24 && event.clientX <= photo.right + 24
+      && event.clientY >= photo.top - 24 && event.clientY <= photo.bottom + 24
   }
 
-  private leave = (): void => { this.pointing = false }
+  private leave = (): void => { this.pointing = this.overPhoto = false }
 
   private draw = (now: number): void => {
     this.frame = 0
@@ -255,14 +274,18 @@ export class AboutSignal {
       gl.uniform4f(u.portrait, photo.left - rect.left, photo.top - rect.top, this.imageReady ? photo.width : 0, photo.height)
       this.dirty = false
     }
-    this.hover += ((this.pointing ? 1 : 0) - this.hover) * (1 - Math.exp(-elapsed / 74))
+    const ease = (rate: number) => 1 - Math.exp(-elapsed / rate)
+    this.hover += ((this.pointing ? 1 : 0) - this.hover) * ease(74)
+    this.lens += ((this.overPhoto ? 1 : 0) - this.lens) * ease(110)
     gl.uniform2f(u.cursor, this.x, this.y)
     gl.uniform1f(u.hover, this.hover)
+    gl.uniform1f(u.lens, this.lens)
     gl.uniform1f(u.scan, this.scan)
     gl.uniform1f(u.power, this.power)
     gl.uniform1f(u.time, this.time)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     this.panel.setAttribute('data-gl-signal', '')
+    this.panel.toggleAttribute('data-gl-photo', this.imageReady)
     this.frame = requestAnimationFrame(this.draw)
   }
 
@@ -282,6 +305,7 @@ export class AboutSignal {
   destroy(): void {
     cancelAnimationFrame(this.frame)
     this.panel.removeAttribute('data-gl-signal')
+    this.panel.removeAttribute('data-gl-photo')
     this.visibility.disconnect()
     this.resize.disconnect()
     this.panel.removeEventListener('pointermove', this.move)

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { contact } from '../data/contact'
 import './about.css'
 
@@ -7,6 +8,16 @@ const yearsOfExperience = Math.max(7, new Date().getFullYear() - CAREER_START)
 
 function markPortraitLoaded(image: HTMLImageElement | null) {
   if (image?.complete && image.naturalWidth > 0) image.dataset.loaded = ''
+}
+
+/** Each block decodes through the Hero's dither once the scan front reaches it (SceneScroll). */
+function Decoded({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <span className="about-decode__text">{children}</span>
+      <span className="dither-skeleton" aria-hidden="true" hidden />
+    </>
+  )
 }
 
 export default function AboutSection() {
@@ -30,7 +41,7 @@ export default function AboutSection() {
               <circle cx="28" cy="28" r="5" fill="none" stroke="currentColor" />
               <circle cx="28" cy="28" r="1.25" fill="currentColor" />
             </svg>
-            <span className="earth-pin__label">Santa Catarina, Brazil</span>
+            <span className="earth-pin__label" data-marker-label>Santa Catarina, Brazil</span>
           </figcaption>
         </figure>
       </div>
@@ -40,7 +51,7 @@ export default function AboutSection() {
             <canvas className="about-beam" />
             <canvas className="about-satellite" />
           </div>
-          <article className="about-hologram">
+          <article className="about-hologram" data-frame="off" data-scene-obstacle>
             <canvas className="about-signal" aria-hidden="true" />
             <div className="about-projection-content">
               <div className="about-scan" aria-hidden="true" hidden />
@@ -65,22 +76,41 @@ export default function AboutSection() {
                 />
               </figure>
               <div className="about-copy" data-scene-clearing>
-                <h2 id="about-title">Hi there</h2>
-                <p>
-                  I’m Gianlucca Claudino, a senior product engineer from Brazil. For {yearsOfExperience}+ years I’ve helped tech startups grow, adapting to whatever they needed next.
+                <h2 id="about-title" className="about-decode"><Decoded>Hi there</Decoded></h2>
+                <p className="about-decode">
+                  <Decoded>
+                    I’m Gianlucca Claudino, a senior product engineer from Brazil. For {yearsOfExperience}+ years I’ve helped tech startups grow, adapting to whatever they needed next.
+                  </Decoded>
                 </p>
-                <p>
-                  I’m at home in React, TypeScript and Ruby on Rails, and solid engineering fundamentals let me pick up any other stack quickly.
+                <p className="about-decode">
+                  <Decoded>
+                    I’m at home in React, TypeScript and Ruby on Rails, and solid engineering fundamentals let me pick up any other stack quickly.
+                  </Decoded>
                 </p>
-                <p>
-                  Outside work, I cycle through hobbies: lately chess, guitar, game dev and magic tricks. The constants are video games, the outdoors and, above all, Italian food.
+                <p className="about-decode">
+                  <Decoded>
+                    Outside work, I cycle through hobbies: lately chess, guitar, game dev and magic tricks. The constants are video games, the outdoors and, above all, Italian food.
+                  </Decoded>
                 </p>
-                <p className="about-contact">
-                  <a className="scene-link" href={contact.linkedIn} target="_blank" rel="noopener">
-                    Get in touch on LinkedIn{'\u00a0'}<span className="scene-link__arrow" aria-hidden="true">↗</span>
-                  </a>
+                <p className="about-contact about-decode">
+                  <Decoded>
+                    <a className="scene-link" href={contact.linkedIn} target="_blank" rel="noopener">
+                      Get in touch on LinkedIn{'\u00a0'}<span className="scene-link__arrow" aria-hidden="true">↗</span>
+                    </a>
+                  </Decoded>
                 </p>
               </div>
+            </div>
+            {/* The readout rides the bottom rule: it takes no height from the bio. */}
+            <div className="about-telemetry" aria-hidden="true">
+              <span className="about-telemetry__status">
+                <span className="about-telemetry__bars"><i /><i /><i /><i /></span>
+                SAT-01 · <span className="about-telemetry__state">Standby</span>
+              </span>
+              <span className="about-telemetry__fix">
+                <span className="about-telemetry__coords">27.3°S 50.5°W · </span>
+                <time className="about-telemetry__clock">--:--</time> local
+              </span>
             </div>
           </article>
         </div>

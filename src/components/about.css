@@ -141,6 +141,16 @@
   white-space: nowrap;
 }
 
+/* Beside the hologram, the label opens on the globe's side of the point and the leader mirrors. */
+.earth-pin[data-flip] svg {
+  inset-inline: -8px auto;
+  scale: -1 1;
+}
+
+.earth-pin[data-flip] .earth-pin__label {
+  inset-inline: 26px auto;
+}
+
 .about-transmission {
   --satellite-width: clamp(212px, min(30vw, 43dvh), 388px);
   --beam-depth: clamp(28px, 5dvh, 44px);
@@ -162,6 +172,8 @@
 
 .about-satellite {
   position: relative;
+  /* AboutBeam leans the satellite toward the mouse; the beam's apex follows it, its base stays on the frame. */
+  inset-inline-start: var(--steer-x, 0px);
   z-index: 1;
   display: block;
   inline-size: var(--satellite-width);
@@ -171,19 +183,128 @@
   image-rendering: pixelated;
 }
 
+/* The light pyramid spans the hologram: its outer rays land on the frame's top corners. */
 .about-beam {
   position: absolute;
   inset-block-end: 0;
-  inset-inline-start: 18%;
-  inline-size: 64%;
+  inset-inline-start: 0;
+  inline-size: 100%;
   block-size: var(--beam-height);
   transform-origin: bottom;
   image-rendering: pixelated;
 }
 
 .about-hologram {
+  --mark: rgb(var(--scene-ink-rgb));
   position: relative;
   isolation: isolate;
+}
+
+/*
+ * Registration marks: the orbit's cross stars, rebuilt from 2 px dots, pinned to the frame's corners.
+ * The top pair lights as the scan starts, the bottom pair when it locks.
+ */
+.about-hologram::before,
+.about-hologram::after {
+  position: absolute;
+  z-index: 2;
+  inset-inline: -8px;
+  block-size: 18px;
+  background:
+    repeating-linear-gradient(90deg, var(--mark) 0 2px, transparent 2px 4px) 0 8px / 18px 2px no-repeat,
+    repeating-linear-gradient(180deg, var(--mark) 0 2px, transparent 2px 4px) 8px 0 / 2px 18px no-repeat,
+    repeating-linear-gradient(90deg, var(--mark) 0 2px, transparent 2px 4px) 100% 8px / 18px 2px no-repeat,
+    repeating-linear-gradient(180deg, var(--mark) 0 2px, transparent 2px 4px) calc(100% - 8px) 0 / 2px 18px no-repeat;
+  visibility: hidden;
+  pointer-events: none;
+  content: '';
+}
+
+.about-hologram::before {
+  inset-block-start: -8px;
+}
+
+.about-hologram::after {
+  inset-block-end: -8px;
+}
+
+.about-hologram:is([data-frame='top'], [data-frame='full'])::before,
+.about-hologram[data-frame='full']::after {
+  visibility: visible;
+}
+
+/* The readout straddles the bottom rule like the pin's label, so it costs the bio no height. */
+.about-telemetry {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: 0;
+  inset-inline: clamp(22px, 3vw, 44px);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  translate: 0 50%;
+  font-size: 0.6875rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: var(--telemetry, 0);
+  pointer-events: none;
+}
+
+.about-telemetry > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 3px 6px 2px;
+  background-color: rgb(var(--scene-rgb));
+}
+
+/* Wide enough for "Acquiring 99%", so the label never jitters while it counts. */
+.about-telemetry__state {
+  min-inline-size: 13.5ch;
+}
+
+.about-telemetry__bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  block-size: 10px;
+}
+
+.about-telemetry__bars > i {
+  inline-size: 2px;
+  background: repeating-linear-gradient(180deg, var(--mark) 0 2px, transparent 2px 4px);
+}
+
+.about-telemetry__bars > i:nth-child(1) { block-size: 4px; }
+.about-telemetry__bars > i:nth-child(2) { block-size: 6px; }
+.about-telemetry__bars > i:nth-child(3) { block-size: 8px; }
+.about-telemetry__bars > i:nth-child(4) { block-size: 10px; }
+
+.about-telemetry__bars > i[data-on] {
+  background: var(--mark);
+}
+
+.about-decode {
+  position: relative;
+}
+
+.about-decode__text {
+  display: block;
+}
+
+/* The Hero's dither texture, in near-solid ink: the library's tint and faint base would read as grey slabs here. */
+.about-decode .dither-skeleton {
+  font-size: 10px;
+}
+
+.about-decode .dither-skeleton .ars {
+  --ars-base: 0.86;
+}
+
+.about-decode .dither-skeleton .ars-block {
+  background: none;
 }
 
 .about-projection-content {
@@ -306,13 +427,29 @@
   image-rendering: pixelated;
 }
 
-/* The dot pass dissolves its phosphor into the photo; without it, the photo replaces its dither in one cut. */
-.about-portrait__original:not([data-resolved]) {
+/*
+ * With the dot pass, the shader opens the photo in dots and the color drifts down behind them; at
+ * rest, a lens under the pointer brings the dots back. Without it, the dither waits under the scan
+ * and the color photo fades in over it once the scan has passed.
+ */
+.about-portrait__original {
   opacity: 0;
+  transition: opacity 320ms var(--ease-scene);
 }
 
-.about-hologram[data-gl-signal] .about-portrait__original {
+.about-hologram[data-gl-photo] .about-portrait__original,
+.about-portrait__original[data-resolved] {
   opacity: 1;
+}
+
+.about-hologram[data-gl-photo] .about-portrait__original {
+  transition: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-hologram[data-gl-photo] .about-portrait {
+    cursor: crosshair;
+  }
 }
 
 .about-portrait__original:not([data-loaded]) {
@@ -368,6 +505,10 @@
 }
 
 @media (max-width: 42rem) {
+  .about-telemetry__coords {
+    display: none;
+  }
+
   .about-view {
     --earth-radius: max(62vw, 39dvh);
     --earth-bottom: max(42dvh, calc(var(--earth-radius) * 0.64 + 25px));

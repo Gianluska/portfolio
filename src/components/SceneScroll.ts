@@ -1,6 +1,7 @@
 import { CONTACT_TITLE_START, smooth, span } from './SceneGeometry'
 import { AboutBeam, AboutSatellite } from './AboutSatellite'
 import { AboutSignal } from './AboutSignal'
+import { AboutDecode, AboutTelemetry } from './AboutReadout'
 import { overviewCameraEase, riseEase } from '../lib/ease'
 
 /** The satellite arrives, powers its emitter, then scans in the About content. */
@@ -55,6 +56,8 @@ export class SceneScroll {
   private readonly beam: AboutBeam
   private readonly projection: HTMLElement
   private readonly signal: AboutSignal
+  private readonly decode: AboutDecode
+  private readonly telemetry: AboutTelemetry
   private readonly projectorVisibility = new IntersectionObserver(([entry]) => {
     entry.target.toggleAttribute('data-on-screen', entry.isIntersecting)
   })
@@ -94,6 +97,8 @@ export class SceneScroll {
     this.projection = hologram.querySelector<HTMLElement>('.about-projection-content')!
     this.portraitColor = hologram.querySelector<HTMLImageElement>('.about-portrait__original')!
     this.signal = new AboutSignal(hologram.querySelector<HTMLCanvasElement>('.about-signal')!, hologram, this.portraitColor)
+    this.decode = new AboutDecode(this.projection)
+    this.telemetry = new AboutTelemetry(hologram)
     this.projectorVisibility.observe(this.satellite.parentElement!)
     document.addEventListener('visibilitychange', this.syncSignalVisibility)
     this.syncSignalVisibility()
@@ -307,7 +312,9 @@ export class SceneScroll {
     const scan = span(presence, HOLOGRAM_REVEAL)
     this.projection.style.clipPath = scan === 1 ? '' : `inset(0 0 ${(1 - scan) * 100}%)`
     this.signal.paint(scan, light)
-    // Without the dot pass, the photo cuts from its dither to color once the scan has passed it.
+    this.decode.paint(scan)
+    this.telemetry.paint(light, scan)
+    // Without the dot pass, the color photo fades in over its dither once the scan has passed it.
     this.portraitColor.toggleAttribute('data-resolved', scan >= 0.86)
     this.scanLine.toggleAttribute('hidden', scan === 0 || scan === 1)
     this.scanLine.style.transform = `translateY(calc(${scan * 100}% - 2px))`
@@ -370,6 +377,8 @@ export class SceneScroll {
     this.paintGlitch(0)
     this.projectorVisibility.disconnect()
     this.signal.destroy()
+    this.decode.destroy()
+    this.telemetry.destroy()
     this.beam.destroy()
     document.removeEventListener('visibilitychange', this.syncSignalVisibility)
     this.ascend.removeEventListener('click', this.goUp)
