@@ -79,17 +79,17 @@ export default function AboutSection() {
                 <h2 id="about-title" className="about-decode"><Decoded>Hi there</Decoded></h2>
                 <p className="about-decode">
                   <Decoded>
-                    I’m Gianlucca Claudino, a senior product engineer from Brazil. For {yearsOfExperience}+ years I’ve helped tech startups grow, adapting to whatever they needed next.
+                    I’m Gianlucca Claudino, a senior <strong>Product Engineer</strong> from Brazil. For <strong>{yearsOfExperience}+ years</strong> I’ve helped tech startups grow, adapting to whatever they needed next.
                   </Decoded>
                 </p>
                 <p className="about-decode">
                   <Decoded>
-                    I’m at home in React, TypeScript and Ruby on Rails, and solid engineering fundamentals let me pick up any other stack quickly.
+                    I’m at home in <strong>React</strong>, <strong>TypeScript</strong> and <strong>Ruby on Rails</strong>, and solid engineering fundamentals let me pick up any other stack quickly.
                   </Decoded>
                 </p>
                 <p className="about-decode">
                   <Decoded>
-                    Outside work, I cycle through hobbies: lately chess, guitar, game dev and magic tricks. The constants are video games, the outdoors and, above all, Italian food.
+                    Outside work, I cycle through hobbies: lately chess, guitar, game dev and magic tricks. The constants are video games, the outdoors, traveling and, above all, <strong>Italian food</strong>.
                   </Decoded>
                 </p>
                 <p className="about-contact about-decode">
