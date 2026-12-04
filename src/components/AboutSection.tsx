@@ -1,6 +1,10 @@
 import { contact } from '../data/contact'
 import './about.css'
 
+/** First professional year; the count never drops below the 7 years already on the résumé. */
+const CAREER_START = 2019
+const yearsOfExperience = Math.max(7, new Date().getFullYear() - CAREER_START)
+
 function markPortraitLoaded(image: HTMLImageElement | null) {
   if (image?.complete && image.naturalWidth > 0) image.dataset.loaded = ''
 }
@@ -63,13 +67,13 @@ export default function AboutSection() {
               <div className="about-copy" data-scene-clearing>
                 <h2 id="about-title">Hi there</h2>
                 <p>
-                  I’m Gianlucca Claudino, a senior product engineer from Brazil. At GLS.AI, I build software for operations teams.
+                  I’m Gianlucca Claudino, a senior product engineer from Brazil. For {yearsOfExperience}+ years I’ve helped tech startups grow, adapting to whatever they needed next.
                 </p>
                 <p>
-                  I’m at home in React, TypeScript and Ruby on Rails. I’ve worked on design systems and developer tooling. Outside work, I play games and build{' '}
-                  <a className="scene-link" href="https://lab.gianlucca.dev" target="_blank" rel="noopener">
-                    3D experiences{'\u00a0'}<span className="scene-link__arrow" aria-hidden="true">↗</span>
-                  </a> for the web.
+                  I’m at home in React, TypeScript and Ruby on Rails, and solid engineering fundamentals let me pick up any other stack quickly.
+                </p>
+                <p>
+                  Outside work, I cycle through hobbies: lately chess, guitar, game dev and magic tricks. The constants are video games, the outdoors and, above all, Italian food.
                 </p>
                 <p className="about-contact">
                   <a className="scene-link" href={contact.linkedIn} target="_blank" rel="noopener">

@@ -148,7 +148,7 @@
   --lens-inset: calc(var(--satellite-width) * 9 / 224);
   --beam-height: calc(var(--beam-depth) + var(--lens-inset));
   --float-travel: 0.19;
-  inline-size: min(59vw, 58rem);
+  inline-size: min(64vw, 60rem);
   margin-inline-start: max(0px, calc(7vw - var(--about-edge)));
 }
 
@@ -189,7 +189,7 @@
 .about-projection-content {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: clamp(22px, 3.8vw, 56px);
   padding: clamp(16px, 2.2vw, 34px);
@@ -245,7 +245,7 @@
   grid-area: 1 / 2;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  inline-size: min(100%, max(15rem, 37dvh));
+  inline-size: min(28vw, max(14rem, 33dvh));
   justify-self: end;
   margin: 0;
 }
@@ -401,7 +401,23 @@
   }
 }
 
-@media (min-width: 42.01rem) and (max-height: 41rem) {
+/* Short phones tighten the leading and paragraph gaps so the bio and both exits stay on one screen. */
+@media (max-width: 42rem) and (max-height: 44rem) {
+  .about-projection-content {
+    font-size: 0.9375rem;
+    line-height: 1.28;
+  }
+
+  .about-hologram p + p {
+    margin-block-start: 0.6em;
+  }
+
+  .about-hologram .about-contact {
+    margin-block-start: 1em;
+  }
+}
+
+@media (min-width: 42.01rem) and (max-height: 52rem) {
   .about-transmission {
     --satellite-width: clamp(104px, 30dvh, 212px);
     --beam-depth: clamp(14px, 4dvh, 24px);
@@ -409,7 +425,6 @@
   }
 
   .about-projection-content {
-    grid-template-columns: minmax(0, 1fr) auto;
     gap: clamp(14px, 3vw, 40px);
     padding: clamp(10px, 2dvh, 16px);
     font-size: 1rem;
@@ -422,6 +437,21 @@
 
   .about-portrait {
     inline-size: min(22vw, 33dvh, 16rem);
+  }
+}
+
+@media (min-width: 42.01rem) and (max-height: 30rem) {
+  .about-projection-content {
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
+
+  .about-hologram p + p {
+    margin-block-start: 0.5em;
+  }
+
+  .about-hologram .about-contact {
+    margin-block-start: 0.8em;
   }
 }
 
