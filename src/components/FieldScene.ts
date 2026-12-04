@@ -5,7 +5,7 @@ import { EarthGlobe } from './EarthGlobe'
 import { TiltInput } from './TiltInput'
 import { ReadingClearing } from './ReadingClearing'
 import { ContactRocket, type Exhaust } from './ContactRocket'
-import { aboutLeave, aboutReveal, cameraTravel, CONTACT_GLOBE, CONTACT_TITLE_START, HORIZON, PARALLAX_GAIN, smooth, span, SUN_AT_REST, sunRadius, sunX } from './SceneGeometry'
+import { aboutReveal, cameraTravel, CONTACT_GLOBE, CONTACT_TITLE_START, HORIZON, PARALLAX_GAIN, smooth, span, SUN_AT_REST, sunRadius, sunX } from './SceneGeometry'
 import { flightEase, overviewRotationEase } from '../lib/ease'
 
 const SUNRISE = 3.04
@@ -86,11 +86,14 @@ export class FieldScene {
   private contactRotation = 0
   private contactRotationOrigin = 0
   private paintedContact = -1
+  /** How far the About transmission stands beside Contact: it powers down on the way out and replays its arrival on the way back. */
+  private transmission = 1
+  private paintedPresence = -1
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly onHeroReady: () => void,
-    private readonly onView: (altitude: number, settled: boolean, launch: number, overview: number, contact: number) => void,
+    private readonly onView: (altitude: number, settled: boolean, launch: number, overview: number, contact: number, presence: number) => void,
     globeAnchor: HTMLElement,
     private readonly sunButton: HTMLButtonElement,
     tiltButton: HTMLButtonElement,
@@ -171,6 +174,7 @@ export class FieldScene {
     this.nextPaint = 0
     if (this.motion.matches) {
       this.contactRotation = this.contact = this.contactTarget
+      this.transmission = 1 - this.contactTarget
       this.draw()
     } else this.resume()
   }
@@ -289,16 +293,19 @@ export class FieldScene {
     this.setState(this.contact > 0 ? 'contact' : this.overview === 1 ? 'about'
       : this.launchArmed && this.launchProgress > 0 ? 'launch' : flying ? 'flight' : altitude === 1 ? 'space'
         : still ? 'still' : progress < 1 ? 'sunrise' : 'daylight')
+    const presence = Math.min(this.overview, this.transmission)
     const settled = !flying && this.flightTime >= this.flightDuration && this.launchProgress === 0
       && this.overview === this.overviewTarget && this.contact === this.contactTarget
+      && this.transmission === 1 - this.contactTarget
     if (this.paintedAltitude !== altitude || this.paintedSettled !== settled || this.paintedLaunch !== this.launchProgress
-      || this.paintedOverview !== this.overview || this.paintedContact !== this.contact) {
+      || this.paintedOverview !== this.overview || this.paintedContact !== this.contact || this.paintedPresence !== presence) {
       this.paintedAltitude = altitude
       this.paintedSettled = settled
       this.paintedLaunch = this.launchProgress
       this.paintedOverview = this.overview
       this.paintedContact = this.contact
-      this.onView(altitude, settled, this.launchProgress, this.overview, this.contact)
+      this.paintedPresence = presence
+      this.onView(altitude, settled, this.launchProgress, this.overview, this.contact, presence)
     }
     // A moving horizon invalidates the cached foreground in both directions.
     const reuseGround = grounded && this.sceneryPainted
@@ -335,7 +342,7 @@ export class FieldScene {
       if (!grounded) ctx.restore()
     }
     if (reuseGround) ctx.restore()
-    const clearing = this.clearing.active ? aboutReveal(this.overview) * (1 - aboutLeave(this.contact)) : 0
+    const clearing = this.clearing.active ? aboutReveal(Math.min(this.overview, this.transmission)) : 0
     const cores = clearing > 0 ? this.clearing.darken(ctx, this.canvas.width / this.width, clearing) : []
     this.palette.present(bottom)
     // Blue-noise cells with a zero threshold stay lit even on black; settled text gets none of them.
@@ -376,8 +383,9 @@ export class FieldScene {
         const rotation = this.overviewTarget === 1 ? overviewRotationEase(phase) : smooth(phase)
         this.overviewRotation = this.rotationOrigin + (this.overviewTarget - this.rotationOrigin) * rotation
       }
-      if (landed && this.altitude === 1 && this.overview === 1 && this.contact !== this.contactTarget) {
-        this.advanceContact(dt)
+      if (landed && this.altitude === 1 && this.overview === 1) {
+        if (this.contact !== this.contactTarget) this.advanceContact(dt)
+        this.advanceTransmission(dt)
       }
       const position = this.mousePosition ?? this.tilt.position
       // Keep small motions near center calmer than the sweep toward the edges.
@@ -397,7 +405,7 @@ export class FieldScene {
     if (now >= this.nextPaint - 0.5) {
       // Turning the planet borrows the full frame rate until it settles.
       const resting = this.paintedTurn === this.orbitTurn && this.paintedOverview === this.overview
-        && this.paintedContact === this.contact
+        && this.paintedContact === this.contact && this.transmission === 1 - this.contactTarget
       const interval = (this.state === 'space' || this.state === 'about' || this.state === 'contact')
         && this.destination === 1 && resting
         ? ORBIT_FRAME_TIME : FRAME_TIME
@@ -419,6 +427,12 @@ export class FieldScene {
     const phase = room <= 0 ? 1 : Math.min(1, Math.abs(window - from) / room)
     const rotation = target === 1 ? overviewRotationEase(phase) : smooth(phase)
     this.contactRotation = this.contactRotationOrigin + (target - this.contactRotationOrigin) * rotation
+  }
+
+  /** Leaves as fast as the return to orbit; comes back at the arrival's pace once the rocket has cleared the frame. */
+  private advanceTransmission(dt: number): void {
+    if (this.contactTarget === 1) this.transmission = Math.max(0, this.transmission - dt / TO_ORBIT_SECONDS)
+    else if (this.contact <= CONTACT_GLOBE[1]) this.transmission = Math.min(1, this.transmission + dt / TO_ABOUT_SECONDS)
   }
 
   private resume(): void {

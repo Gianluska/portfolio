@@ -2,15 +2,14 @@
   --earth-radius: max(61vw, 97dvh);
   --earth-bottom: max(94dvh, calc(var(--earth-radius) * 0.64 + 36px));
   --about-edge: max(var(--spacing-page), env(safe-area-inset-left), env(safe-area-inset-right));
-  --about-bottom: max(72px, calc(env(safe-area-inset-bottom) + 60px));
+  --about-bottom: max(60px, calc(env(safe-area-inset-bottom) + 52px));
 
   position: fixed;
   inset: 0;
   z-index: 3;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(var(--scene-ink-rgb) / 0.5) transparent;
+  scrollbar-width: none;
   color: rgb(var(--scene-ink-rgb));
   font-family: var(--font-mono);
   opacity: 0;
@@ -73,7 +72,8 @@
   display: grid;
   align-items: center;
   min-block-size: 100dvh;
-  padding-block: max(100px, calc(env(safe-area-inset-top) + 64px)) var(--about-bottom);
+  padding-block: max(56px, calc(env(safe-area-inset-top) + 50px)) var(--about-bottom);
+  padding-inline: var(--about-edge);
 }
 
 /* The canvas measures the sphere before clipping; the oversized anchor never expands the scroll area. */
@@ -141,79 +141,186 @@
   white-space: nowrap;
 }
 
-.about-profile {
+.about-transmission {
+  --satellite-width: clamp(212px, min(30vw, 43dvh), 388px);
+  --beam-depth: clamp(28px, 5dvh, 44px);
+  /* The model's lens is nine raster cells above the bottom edge. */
+  --lens-inset: calc(var(--satellite-width) * 9 / 224);
+  --beam-height: calc(var(--beam-depth) + var(--lens-inset));
+  --float-travel: 0.19;
+  inline-size: min(59vw, 58rem);
+  margin-inline-start: max(0px, calc(7vw - var(--about-edge)));
+}
+
+.about-projector {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  align-items: start;
-  gap: clamp(32px, 4vw, 68px);
-  inline-size: min(53%, 68rem);
-  margin-inline-start: max(8.75vw, var(--about-edge));
+  justify-items: center;
+  padding-block-end: var(--beam-depth);
+  pointer-events: none;
+}
+
+.about-satellite {
+  position: relative;
+  z-index: 1;
+  display: block;
+  inline-size: var(--satellite-width);
+  block-size: auto;
+  aspect-ratio: 224 / 107;
+  transform-origin: 50% calc(100% - var(--lens-inset));
+  image-rendering: pixelated;
+}
+
+.about-beam {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 18%;
+  inline-size: 64%;
+  block-size: var(--beam-height);
+  transform-origin: bottom;
+  image-rendering: pixelated;
+}
+
+.about-hologram {
+  position: relative;
+  isolation: isolate;
+}
+
+.about-projection-content {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(22px, 3.8vw, 56px);
+  padding: clamp(16px, 2.2vw, 34px);
+  /* The frame is two rows of dots on the scene's 2 px pitch, not a ruled line. */
+  background:
+    repeating-linear-gradient(90deg, rgb(var(--scene-ink-rgb)) 0 2px, transparent 2px 6px) 0 0 / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, rgb(var(--scene-ink-rgb)) 0 2px, transparent 2px 6px) 0 100% / 100% 2px no-repeat,
+    linear-gradient(90deg, rgb(var(--scene-rgb) / 0.91), rgb(var(--scene-rgb) / 0.64) 78%, rgb(var(--scene-rgb) / 0.38));
   font-size: clamp(1.0625rem, 1.35vw, 1.25rem);
   line-height: 1.5;
 }
 
-.about-profile h2 {
+.about-scan {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.about-scan::before {
+  display: block;
+  block-size: 2px;
+  background: repeating-linear-gradient(90deg, rgb(var(--scene-ink-rgb)) 0 2px, transparent 2px 4px);
+  content: '';
+}
+
+.about-hologram h2 {
   margin: 0 0 0.36em;
   font: 400 clamp(3rem, 5.1vw, 5rem)/1.1 var(--font-title);
   font-synthesis: none;
 }
 
-.about-profile p {
+.about-hologram p {
   margin: 0;
   text-wrap: pretty;
 }
 
-.about-profile p + p {
+.about-hologram p + p {
   margin-block-start: 0.85em;
 }
 
-.about-profile .about-contact {
+.about-hologram .about-contact {
   margin-block-start: 1.5em;
   font-size: 0.9375rem;
 }
 
-.about-portrait {
-  margin: clamp(42px, 4.2vw, 60px) 0 0;
+.about-copy {
+  grid-area: 1 / 1;
 }
 
-.about-portrait__media {
+.about-portrait {
+  position: relative;
+  grid-area: 1 / 2;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  inline-size: min(100%, max(15rem, 37dvh));
+  justify-self: end;
+  margin: 0;
 }
 
-.about-portrait__media :is(img, canvas) {
+.about-portrait img {
   grid-area: 1 / 1;
   display: block;
   inline-size: 100%;
   block-size: auto;
-  aspect-ratio: 1;
+  aspect-ratio: 3 / 4;
 }
 
-/* PortraitTrail paints the dither back over the photo where the pointer passes. */
-.about-portrait__trail {
-  image-rendering: pixelated;
+.about-signal {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  visibility: hidden;
   pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.about-hologram[data-gl-signal] .about-signal {
+  visibility: visible;
+}
+
+.about-hologram[data-gl-signal] .about-scan {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .about-satellite {
+    animation: about-float 6.8s cubic-bezier(0.37, 0, 0.63, 1) infinite paused;
+  }
+
+  .about-beam {
+    animation: about-beam-reach 6.8s cubic-bezier(0.37, 0, 0.63, 1) infinite paused;
+  }
+
+  /* Both transforms share a phase: the beam's base stays fixed as its tip follows the lens. */
+  @keyframes about-float {
+    from, to { translate: 0 0; rotate: 0deg; }
+    50% { translate: 0 calc(-1 * var(--float-travel) * var(--beam-height)); rotate: -2.6deg; }
+  }
+
+  @keyframes about-beam-reach {
+    from, to { scale: 1 1; }
+    50% { scale: 1 calc(1 + var(--float-travel)); }
+  }
+
+  .about-view[data-satellite-active]:not([data-signal-paused]) .about-projector[data-on-screen] > :is(.about-satellite, .about-beam) {
+    animation-play-state: running;
+  }
 }
 
 .about-portrait__dither {
   image-rendering: pixelated;
 }
 
-/* Shown once it has loaded; SceneScroll wipes it in over the dither. */
-.about-portrait__original {
+/* The dot pass dissolves its phosphor into the photo; without it, the photo replaces its dither in one cut. */
+.about-portrait__original:not([data-resolved]) {
   opacity: 0;
 }
 
-.about-portrait__original[data-loaded] {
+.about-hologram[data-gl-signal] .about-portrait__original {
   opacity: 1;
 }
 
-@media (max-width: 62rem) {
-  .about-layout {
-    padding-inline: var(--about-edge);
-  }
+.about-portrait__original:not([data-loaded]) {
+  visibility: hidden;
+}
 
-  .about-profile {
+@media (max-width: 62rem) {
+  .about-transmission {
     justify-self: center;
     inline-size: min(100%, 46rem);
     margin-inline-start: 0;
@@ -221,15 +328,10 @@
 }
 
 @media (max-width: 62rem) and (orientation: portrait) {
-  /* Portrait tablets stack the globe above the text, like phones, so the pin never lands on the bio. */
+  /* Keep the globe higher on tall screens so it leaves room for the transmission. */
   .about-view {
     --earth-radius: max(66vw, 42dvh);
     --earth-bottom: max(52dvh, calc(var(--earth-radius) * 0.64 + 25px));
-  }
-
-  .about-layout {
-    align-content: start;
-    padding-block-start: max(50dvh, calc(env(safe-area-inset-top) + 120px));
   }
 }
 
@@ -271,24 +373,55 @@
     --earth-bottom: max(42dvh, calc(var(--earth-radius) * 0.64 + 25px));
   }
 
-  .about-layout {
-    align-content: start;
-    padding-block-start: max(25dvh, calc(env(safe-area-inset-top) + 120px));
-  }
-
-  .about-profile {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+  .about-transmission {
+    --satellite-width: clamp(130px, 27dvh, 248px);
+    --beam-depth: clamp(17px, 3.6dvh, 32px);
     inline-size: min(100%, 29rem);
   }
 
-  .about-profile h2 {
-    font-size: clamp(2.75rem, 11vw, 3.75rem);
+  .about-projector {
+    --scene-clearing-feather: 28px;
+  }
+
+  .about-projection-content {
+    display: flow-root;
+    padding: clamp(13px, 4vw, 22px);
+    font-size: 1rem;
+    line-height: 1.32;
+  }
+
+  .about-hologram h2 {
+    font-size: clamp(2rem, 8.7vw, 3.25rem);
   }
 
   .about-portrait {
-    inline-size: min(100%, 20rem);
-    margin: 0;
+    float: inline-end;
+    inline-size: clamp(68px, min(28vw, 16dvh), 130px);
+    margin: 0 0 0.45em 1em;
+  }
+}
+
+@media (min-width: 42.01rem) and (max-height: 41rem) {
+  .about-transmission {
+    --satellite-width: clamp(104px, 30dvh, 212px);
+    --beam-depth: clamp(14px, 4dvh, 24px);
+    inline-size: min(100%, 52rem);
+  }
+
+  .about-projection-content {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: clamp(14px, 3vw, 40px);
+    padding: clamp(10px, 2dvh, 16px);
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+
+  .about-hologram h2 {
+    font-size: clamp(2rem, 8dvh, 3.75rem);
+  }
+
+  .about-portrait {
+    inline-size: min(22vw, 33dvh, 16rem);
   }
 }
 

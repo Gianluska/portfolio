@@ -518,23 +518,27 @@ export class OrbitIndex {
     }
     if (now - this.lastWheel > 240) this.wheelDelta = 0
     this.lastWheel = now
-    // Scrolling up from the first item hands control back to the page and its descent.
-    if (vertical && delta < 0 && this.index === 0) {
-      this.wheelDelta = 0
-      return
-    }
     event.preventDefault()
     this.wheelDelta += delta
     if (Math.abs(this.wheelDelta) < WHEEL_STEP) return
     if (vertical && this.wheelDelta > 0) this.forward()
+    else if (vertical && this.index === 0) this.handlers.descend()
     else this.step(Math.sign(this.wheelDelta))
     this.wheelDelta = 0
     this.wheelQuietUntil = now + 520
   }
 
   private keydown = (event: KeyboardEvent): void => {
-    if (!this.interactive || event.altKey || event.ctrlKey || event.metaKey) return
+    if (!this.interactive || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
     if ((event.target as Element | null)?.closest?.('input, textarea, select, [contenteditable]')) return
+    if (event.key === 'ArrowDown' || event.key === 'PageDown' || event.key === 'ArrowUp' || event.key === 'PageUp') {
+      event.preventDefault()
+      if (event.repeat) return
+      if (event.key === 'ArrowDown' || event.key === 'PageDown') this.forward()
+      else if (this.index === 0) this.handlers.descend()
+      else this.step(-1)
+      return
+    }
     if (event.key === 'ArrowRight') this.step(1)
     else if (event.key === 'ArrowLeft') this.step(-1)
     else if (event.key === 'Home') this.select(0)

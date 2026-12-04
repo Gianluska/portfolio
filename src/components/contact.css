@@ -11,8 +11,7 @@
   z-index: 3;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(var(--scene-ink-rgb) / 0.5) transparent;
+  scrollbar-width: none;
   color: rgb(var(--scene-ink-rgb));
   font-family: var(--font-mono);
   opacity: 0;
@@ -77,8 +76,8 @@
   align-items: center;
   justify-content: flex-end;
   min-block-size: 100dvh;
-  padding-block: calc(var(--rocket-bell) * 1.3 + env(safe-area-inset-top))
-    calc(100dvh - var(--contact-earth-top) + clamp(12px, 3dvh, 40px));
+  padding-block: max(56px, calc(var(--rocket-bell) * 1.3 + env(safe-area-inset-top)))
+    max(calc(env(safe-area-inset-bottom) + 10px), min(21dvh, 180px));
   padding-inline: var(--contact-edge);
 }
 
@@ -172,8 +171,8 @@
 }
 
 .contact-field textarea {
-  resize: vertical;
-  min-block-size: calc(3lh + 20px);
+  resize: none;
+  min-block-size: calc(2lh + 20px);
 }
 
 .contact-field :is(input, textarea):focus-visible {
@@ -262,8 +261,24 @@
     --contact-earth-radius: max(62vw, 40dvh);
     --contact-earth-top: 84dvh;
   }
+}
 
-  .contact-form__row {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-height: 41rem) {
+  .contact-view {
+    --rocket-bell: clamp(32px, 9dvh, 64px);
+  }
+
+  .contact-layout {
+    padding-block-end: max(calc(env(safe-area-inset-bottom) + 10px), 5dvh);
+  }
+
+  .contact-form {
+    gap: clamp(7px, 2dvh, 12px);
+    margin-block-start: 8px;
+    padding: clamp(10px, 2.5dvh, 16px);
+  }
+
+  .contact-field {
+    gap: 4px;
   }
 }

@@ -77,7 +77,7 @@ export default function ContactSection({ onSentChange }: { onSentChange: (sent: 
           </div>
           <label className="contact-field">
             <span className="contact-field__label">Message</span>
-            <textarea name="message" rows={4} readOnly={sending} required />
+            <textarea name="message" rows={3} readOnly={sending} required />
           </label>
           {/* Left empty by people; bots that fill every field are dropped by the form service. */}
           <input className="contact-form__trap" name="_gotcha" tabIndex={-1} autoComplete="off" aria-hidden="true" />

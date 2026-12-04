@@ -43,7 +43,7 @@ Uma faixa densa de lâminas finas recorta o horizonte. O solo abaixo mantém a m
 
 ## Subida ao espaço
 
-A rolagem nativa fornece apenas o gatilho: cruzar 65% do percurso para baixo inicia a preparação; voltar a 35% cancela a preparação ou inicia a descida. Ao iniciar, o texto do campo se desfaz em faixas descendentes e uma onda de luz se expande ao redor do sol sem alterar o disco; os dois efeitos duram 1,8 s. A câmera fica parada só na primeira metade, 0,9 s, e a subida de 3,5 s começa enquanto o texto ainda some; a descida dura 2,4 s. Se o usuário cruzar o limiar oposto durante o voo, a câmera parte da altitude atual. Os dois botões oferecem o mesmo percurso por toque ou teclado.
+Cada cena ocupa uma tela. Rolar ou deslizar para baixo no campo inicia a subida, sem deslocar a página. O texto se desfaz em faixas descendentes e uma onda de luz se expande ao redor do sol sem alterar o disco; os dois efeitos duram 1,8 s. A câmera fica parada só na primeira metade, 0,9 s, e a subida de 3,5 s começa enquanto o texto ainda some; a descida dura 2,4 s. Um novo gesto no sentido oposto durante o voo muda a direção a partir da altitude atual. Os botões oferecem o mesmo percurso por toque ou teclado.
 
 O disco solar preserva seu centro e raio durante todo o voo. Depois do campo, passam os cúmulos próximos, com copas iluminadas e bases sombreadas, e os filamentos de cirros em outra velocidade. A névoa da estratosfera se afina até marcar a curvatura da atmosfera, enquanto o halo se contrai e as estrelas aparecem.
 
@@ -76,15 +76,19 @@ A estrutura é uma lista ordenada com foco itinerante e `aria-current`, seguida 
 
 ## About me
 
-Ao continuar depois da última empresa ou usar **About me** de qualquer experiência, a câmera recua e o mesmo globo 3D gira do lado oposto da Terra até o Brasil, sem trocar o relevo nem o contorno luminoso. A esfera ocupa o fundo e é recortada no topo e à direita; a bio e o retrato ficam à frente, em duas colunas no desktop e empilhados no celular. O pin marca Santa Catarina, Brasil. O retrato entra em grafite e marfim pontilhados e dá lugar à foto original. Voltar para as experiências retoma a mesma empresa.
+Ao continuar depois da última empresa ou usar **About me** de qualquer experiência, a câmera recua e o mesmo globo 3D gira do lado oposto da Terra até o Brasil, sem trocar o relevo nem o contorno luminoso. A esfera ocupa o fundo e é recortada no topo e à direita. O pin marca Santa Catarina, Brasil. Voltar para as experiências retoma a mesma empresa.
 
-O recuo dura 3,6 s e a volta à órbita leva 1,9 s. O zoom não balança. Na chegada a Santa Catarina, a rotação passa ligeiramente do ponto final e assenta em um único rebote suave. A volta à órbita desacelera sem rebote. O pin acompanha Santa Catarina no mapa. A bio e o retrato entram em sequência; a foto ganha cor nos instantes finais.
+Um satélite 3D com painéis solares e antena entra pela esquerda e gira até alinhar o emissor. A densidade dos pontos dá volume ao modelo, com o mesmo creme e carvão da Terra. O feixe usa essas cores e varre o holograma de cima para baixo, formando a bio e a foto inteira em cores. Em telas estreitas, a foto fica menor e o texto aproveita o espaço ao redor dela. Com movimento reduzido, a transmissão aparece diretamente no estado final.
+
+O satélite já flutua durante a chegada e o feixe acompanha o emissor. O holograma usa só pontos: o feixe, a moldura, a frente da varredura, os anéis de fase, os pacotes e os fragmentos são células de 2 px limitadas pelo mesmo ruído azul da Terra, sem brilho, gradiente ou linha contínua. O feixe usa o raster do próprio satélite, e a potência acrescenta pontos e alcance em vez de opacidade. Atrás da frente, a foto sai do pontilhado e passa à cor ponto a ponto. Quando o sinal estabiliza, restam pontos esparsos que cintilam numa faixa descendente e uma interferência pontilhada que acompanha o mouse; sobre a foto, o ponteiro devolve o pontilhado. A bio e a posição da foto não se movem. A projeção pausa fora da tela. Sem WebGL, uma fileira de pontos faz a varredura e a foto troca do pontilhado para a cor num corte; com movimento reduzido, tudo aparece sem animação.
+
+O recuo dura 3,6 s e a volta à órbita leva 1,9 s. O zoom não balança. Na chegada a Santa Catarina, a rotação passa ligeiramente do ponto final e assenta em um único rebote suave. A volta à órbita desacelera sem rebote. O pin acompanha Santa Catarina no mapa.
 
 ## Contact
 
-No fim do About, a rolagem, o gesto de deslizar ou o botão **Contact** levam à última cena. A bio sobe enquanto perde opacidade e o retrato some em dither. A Terra gira até ocupar a base da tela, sem o sol. Depois que o globo assenta, o foguete sobe na vertical à frente do planeta e para centralizado no alto, com a chama baixa. A pluma se espalha e distorce de leve uma faixa ampla de **Get in touch**, na mesma Windraw dos outros títulos. O formulário fica entre o título e o globo.
+Rolar ou deslizar para baixo no About, ou usar **Contact**, leva à última cena. O holograma se recolhe, o feixe apaga e o satélite sai à esquerda. A Terra gira até ocupar a base da tela, sem o sol. Depois que o globo assenta, o foguete sobe na vertical à frente do planeta e para centralizado no alto, com a chama baixa. A pluma se espalha e distorce de leve uma faixa ampla de **Get in touch**, na mesma Windraw dos outros títulos. O formulário fica entre o título e o globo.
 
-**Back to about** refaz o percurso e preserva a posição de leitura. Com movimento reduzido, a troca é direta e o título não oscila. Sem WebGL, o título continua legível sem distorção.
+**Back to about** refaz o percurso e preserva a posição de leitura. Assim que o foguete deixa o quadro, o satélite, o feixe e o holograma repetem a chegada vinda das experiências, com os mesmos tempos. Na ida para Contact, a transmissão se desliga em 1,9 s, o mesmo tempo da volta à órbita. Com movimento reduzido, a troca é direta e o título não oscila. Sem WebGL, o título continua legível sem distorção.
 
 Quando o envio é confirmado, o botão mostra **Sent** com um check, e o foguete acelera para fora da tela. A distorção para depois que ele sai. Ao editar uma nova mensagem, o botão volta a **Send** e outro foguete sobe desde a base, à frente do globo, assim que o anterior sai. Com movimento reduzido, o foguete some e volta sem se deslocar.
 

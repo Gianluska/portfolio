@@ -65,7 +65,7 @@ export default function App() {
       <canvas className="field pointer-events-none fixed inset-0 z-0 block size-full data-[state=waiting]:invisible" data-state="waiting" aria-hidden="true" />
 
 
-      <main className="min-h-[calc(100dvh+112px)]">
+      <main className="h-dvh">
         <section className="meadow-view pointer-events-none fixed inset-0 z-3 outline-none" tabIndex={-1} aria-labelledby="meadow-title">
           <div className="hero peer absolute inset-x-page top-[77svh] grid -translate-y-1/2 justify-items-center text-center [&[hidden]]:grid [&[hidden]]:invisible" hidden>
             <div className="pointer-events-auto relative w-fit max-w-full [--ascii-font:var(--font-ascii)] [--ascii-skeleton:currentColor] [font-synthesis:none]">

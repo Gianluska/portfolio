@@ -6,7 +6,6 @@ import { FieldScene } from './components/FieldScene'
 import { AsciiHero } from './components/AsciiHero'
 import { SceneScroll } from './components/SceneScroll'
 import { OrbitIndex } from './components/OrbitIndex'
-import { PortraitTrail } from './components/PortraitTrail'
 import type { HeatTitle } from './components/HeatTitle'
 import { approvedIntroEffects } from './data/intro-effects'
 import { work } from './data/work'
@@ -35,7 +34,6 @@ export class Director {
   private hero: AsciiHero
   private navigation: SceneScroll
   private orbit: OrbitIndex
-  private portrait: PortraitTrail
   private heatTitle: HeatTitle | null = null
   private heatRequested = false
 
@@ -45,8 +43,8 @@ export class Director {
     this.field = new FieldScene(
       refs.field,
       () => { void this.hero.start() },
-      (altitude, settled, launch, overview, contact) => {
-        this.navigation.paint(altitude, settled, launch, overview, contact)
+      (altitude, settled, launch, overview, contact, presence) => {
+        this.navigation.paint(altitude, settled, launch, overview, contact, presence)
         this.orbit.paint(altitude, settled && overview === 0)
       },
       refs.about.querySelector<HTMLElement>('.earth-anchor')!,
@@ -82,7 +80,6 @@ export class Director {
       descend: () => this.navigation.toMeadow(),
       zoomOut: () => this.navigation.toAbout(),
     })
-    this.portrait = new PortraitTrail(refs.about.querySelector<HTMLElement>('.about-portrait__media')!)
   }
 
   setContactSent(sent: boolean): void {
@@ -157,7 +154,6 @@ export class Director {
     this.transition?.kill()
     this.intro?.destroy()
     this.orbit.destroy()
-    this.portrait.destroy()
     this.navigation.destroy()
     this.field.destroy()
     this.heatTitle?.destroy()
